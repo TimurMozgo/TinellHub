@@ -31,6 +31,29 @@ export const getWebApp = (): TelegramWebApp | undefined => {
   return wa && wa.initData ? wa : undefined;
 };
 
+const launchedFromTelegram = (): boolean => {
+  if (window.location.hash.startsWith('#tgWebApp')) return true;
+  try {
+    // Сюда telegram-web-app.js сохраняет параметры запуска, они нужны после перезагрузки страницы
+    return !!JSON.parse(sessionStorage.getItem('__telegram__initParams') ?? '{}').tgWebAppData;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Telegram передаёт параметры запуска в хэше адреса (#tgWebAppData=…), а HashRouter принимает их за адрес страницы.
+ * Ждём, пока telegram-web-app.js их прочитает, и убираем из адреса. Вне Telegram ничего не ждём.
+ */
+export const prepareTelegramLaunch = async (timeoutMs = 5000): Promise<void> => {
+  if (!launchedFromTelegram()) return;
+  const deadline = Date.now() + timeoutMs;
+  while (!window.Telegram?.WebApp && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
+  if (window.location.hash.startsWith('#tgWebApp')) {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/`);
+  }
+};
+
 export const initTelegram = (): void => {
   const wa = getWebApp();
   if (!wa) return;

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { configError, DATA_LOADED } from './data/config';
+import { prepareTelegramLaunch } from './lib/telegram';
 import { ensureSeed } from './services/api';
 import './index.css';
 
@@ -27,9 +28,11 @@ if (!DATA_LOADED) {
   );
 } else {
   ensureSeed();
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
+  prepareTelegramLaunch().then(() =>
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    ),
   );
 }
