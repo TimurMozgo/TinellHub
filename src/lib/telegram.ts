@@ -1,0 +1,97 @@
+export interface TelegramUser {
+  id: number;
+  first_name: string;
+  last_name?: string;
+  username?: string;
+}
+
+interface TelegramWebApp {
+  initData: string;
+  initDataUnsafe: { user?: TelegramUser; start_param?: string };
+  colorScheme: 'light' | 'dark';
+  ready: () => void;
+  expand: () => void;
+  setHeaderColor?: (color: string) => void;
+  setBackgroundColor?: (color: string) => void;
+  HapticFeedback?: {
+    impactOccurred: (style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft') => void;
+    notificationOccurred: (type: 'error' | 'success' | 'warning') => void;
+  };
+  openTelegramLink?: (url: string) => void;
+}
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp?: TelegramWebApp };
+  }
+}
+
+export const getWebApp = (): TelegramWebApp | undefined => {
+  const wa = window.Telegram?.WebApp;
+  return wa && wa.initData ? wa : undefined;
+};
+
+export const initTelegram = (): void => {
+  const wa = getWebApp();
+  if (!wa) return;
+  wa.ready();
+  wa.expand();
+  wa.setHeaderColor?.('#0A0D14');
+  wa.setBackgroundColor?.('#0A0D14');
+};
+
+let hapticsEnabled = true;
+export const setHapticsEnabled = (v: boolean): void => {
+  hapticsEnabled = v;
+};
+
+export const haptic = (kind: 'light' | 'success' | 'error' = 'light'): void => {
+  if (!hapticsEnabled) return;
+  const hf = getWebApp()?.HapticFeedback;
+  if (hf) {
+    if (kind === 'light') hf.impactOccurred('light');
+    else hf.notificationOccurred(kind);
+    return;
+  }
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(kind === 'light' ? 8 : 18);
+};
+
+/** Открыть диалог «Поделиться» в Telegram, либо системный share, либо вернуть false */
+export const shareLink = async (url: string, text: string): Promise<boolean> => {
+  const wa = getWebApp();
+  const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  if (wa?.openTelegramLink) {
+    wa.openTelegramLink(tgUrl);
+    return true;
+  }
+  if (navigator.share) {
+    try {
+      await navigator.share({ url, text });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+};
+
+export const copyText = async (text: string): Promise<boolean> => {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* переходим к fallback */
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  return ok;
+};

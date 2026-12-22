@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background: #0a0d14;
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply min-h-screen bg-bg font-sans text-white antialiased;
+    background-image: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(0, 240, 255, 0.08), transparent);
+    background-attachment: fixed;
+    overscroll-behavior-y: none;
+  }
+  ::selection {
+    background: rgba(0, 240, 255, 0.3);
+  }
+  input[type='range'] {
+    height: 6px;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .font-num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

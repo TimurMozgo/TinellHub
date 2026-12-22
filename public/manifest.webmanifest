@@ -1,0 +1,10 @@
+{
+  "name": "TinellHub",
+  "short_name": "TinellHub",
+  "description": "Партнёрская платформа для промоутеров",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0A0D14",
+  "theme_color": "#0A0D14",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
