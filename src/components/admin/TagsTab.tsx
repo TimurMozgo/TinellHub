@@ -70,9 +70,9 @@ export const TagsTab = () => {
             setOpen(r);
             setSheet(true);
           }}
-          className="block w-full text-left"
+          className="press block w-full rounded-3xl text-left"
         >
-          <Card className="transition-colors hover:border-cyan/40">
+          <Card>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-bold">{r.userName}</p>

@@ -27,7 +27,7 @@ export const BusinessBookingCard = ({
   const [amount, setAmount] = useState(String(b.total));
   const today = isToday(b.visitAt);
   return (
-    <Card className="animate-fadeUp">
+    <Card>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">

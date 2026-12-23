@@ -51,7 +51,7 @@ export const CareerPage = () => {
     <div>
       <PageHeader title="Карьера" subtitle="Ранги, команда и правила" />
       <div className="space-y-6">
-        <section data-tour="rank" className="relative overflow-hidden rounded-3xl border border-cyan/30 bg-gradient-to-br from-[#0F2A3A] via-card to-[#101B38] p-5">
+        <section data-tour="rank" className="relative overflow-hidden surface rounded-3xl border-cyan/30 bg-gradient-to-br from-[#13344A] via-card to-[#101B38] p-5">
           <div className="flex items-center gap-3">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan/15 text-cyan shadow-glow">{roleIcon(career.role, 'h-7 w-7')}</div>
             <div className="min-w-0 flex-1">

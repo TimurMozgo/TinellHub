@@ -12,8 +12,8 @@ export const Segmented = <T extends string>({ value, onChange, options, classNam
   return (
     <div className={cn('relative flex rounded-2xl border border-line bg-bg p-1', className)}>
       <div
-        className="absolute bottom-1 top-1 rounded-xl bg-cyan/15 ring-1 ring-cyan/40 transition-all duration-300 ease-out"
-        style={{ left: `calc(${(idx / options.length) * 100}% + 4px)`, width: `calc(${100 / options.length}% - 8px)` }}
+        className="absolute bottom-1 left-1 top-1 rounded-xl bg-cyan/15 ring-1 ring-cyan/40 transition-transform duration-300 ease-[cubic-bezier(.3,1.2,.4,1)]"
+        style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${idx * 100}%)` }}
       />
       {options.map((o) => (
         <button

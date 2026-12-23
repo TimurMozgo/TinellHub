@@ -7,7 +7,7 @@ import type { OfferStatsRow } from '@/types';
 import { CategoryIcon } from '../ui/CategoryIcon';
 
 export const OfferStatsTable = ({ rows }: { rows: OfferStatsRow[] }) => (
-  <div className="overflow-hidden rounded-3xl border border-line bg-card">
+  <div className="overflow-hidden surface rounded-3xl">
     <div className="grid grid-cols-[minmax(0,1fr)_40px_40px_auto] gap-2 border-b border-white/5 px-4 py-2.5 text-[10.5px] font-bold uppercase tracking-wider text-muted">
       <span>Оффер</span>
       <span className="text-right">Клики</span>

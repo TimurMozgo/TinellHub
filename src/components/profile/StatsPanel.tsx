@@ -50,8 +50,8 @@ export const StatsPanel = () => {
         <StatsSkeleton />
       ) : (
         <div className="space-y-6">
-          <section className="relative overflow-hidden rounded-3xl border border-cyan/30 bg-gradient-to-br from-[#0F2A3A] via-card to-[#101B38] p-5">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-cyan/20 blur-3xl" />
+          <section className="relative overflow-hidden surface rounded-3xl border-cyan/30 bg-gradient-to-br from-[#13344A] via-card to-[#101B38] p-5">
+            <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(0,240,255,0.2),transparent_70%)]" />
             <div className="relative flex items-center justify-between">
               <p className="text-sm font-semibold text-muted">Общий заработок</p>
               <button

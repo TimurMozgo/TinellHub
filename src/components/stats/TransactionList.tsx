@@ -44,7 +44,7 @@ export const TransactionList = ({ transactions, pageSize = 8 }: { transactions: 
           <p className="mt-2 text-sm text-muted">Начислений пока нет</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-line bg-card">
+        <div className="overflow-hidden surface rounded-3xl">
           {list.slice(0, limit).map((t, i) => (
             <div key={t.id} className={cn('flex items-center gap-3 px-4 py-3', i > 0 && 'border-t border-white/5')}>
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-profit/10 text-profit">

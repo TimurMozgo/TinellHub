@@ -68,7 +68,7 @@ export const WalletPanel = () => {
 
   return (
     <div>
-      <section className="rounded-3xl border border-profit/30 bg-gradient-to-br from-[#0E2A22] via-card to-card p-5">
+      <section className="surface rounded-3xl border-profit/30 bg-gradient-to-br from-[#12382C] via-card to-card p-5">
         <p className="text-sm font-semibold text-muted">Доступно к выводу</p>
         <p className="mt-1 font-num text-[38px] font-extrabold leading-none tracking-tight text-profit">{formatMoney(balance.available)}</p>
         <Button block size="lg" className="mt-5" disabled={!canWithdraw} onClick={start} icon={<Banknote className="h-5 w-5" />}>
@@ -99,7 +99,7 @@ export const WalletPanel = () => {
           <p className="mt-2 text-sm text-muted">Выплат пока не было</p>
         </div>
       ) : (
-        <div className="divide-y divide-white/5 overflow-hidden rounded-3xl border border-line bg-card">
+        <div className="divide-y divide-white/5 overflow-hidden surface rounded-3xl">
           {payouts.map((p) => (
             <div key={p.id} className="px-4 py-3">
               <div className="flex items-center justify-between gap-3">

@@ -28,7 +28,7 @@ export const LinksPanel = () => {
       ) : (
         <div className="space-y-3">
           {data.savedOffers.map((s) => (
-            <Card key={s.offerId} className="bg-bg/60">
+            <Card key={s.offerId}>
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <h3 className="min-w-0 truncate font-bold">{getOffer(s.offerId)?.title ?? s.offerId}</h3>
                 <p className="shrink-0 text-xs text-muted">

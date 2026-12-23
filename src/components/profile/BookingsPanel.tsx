@@ -85,7 +85,7 @@ export const BookingsPanel = () => {
       ) : (
         <div className="space-y-3">
           {list.map((b) => (
-            <Card key={b.id} className="animate-fadeUp">
+            <Card key={b.id}>
               <div className="flex items-center gap-2">
                 <span className="font-num text-[17px] font-extrabold tracking-wide text-cyan">{b.number}</span>
                 <BookingStatusBadge status={b.status} />

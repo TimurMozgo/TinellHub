@@ -30,8 +30,8 @@ export const OfferCard = ({ offer, saved, onToggle, onOpen, tour }: Props) => {
     <article
       data-tour={tour}
       className={cn(
-        'group relative overflow-hidden rounded-3xl border bg-card p-4 transition-all duration-300',
-        saved ? 'border-profit/40 shadow-glowGreen' : 'border-line',
+        'surface relative overflow-hidden rounded-3xl p-4',
+        saved && 'border-profit/40',
         !offer.isActive && 'opacity-70',
       )}
     >
@@ -70,8 +70,8 @@ export const OfferCard = ({ offer, saved, onToggle, onOpen, tour }: Props) => {
           onClick={handleToggle}
           aria-pressed={saved}
           className={cn(
-            'mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold transition-all duration-300 active:scale-[0.98]',
-            saved ? 'border border-profit/50 bg-profit/10 text-profit' : 'bg-gradient-to-r from-cyan to-electric text-bg',
+            'press mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold',
+            saved ? 'btn-soft border border-profit/50 bg-profit/10 text-profit' : 'btn-3d text-bg',
           )}
         >
           <span className={cn(pop && 'animate-pop')}>

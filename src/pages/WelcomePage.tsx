@@ -62,8 +62,8 @@ export const WelcomePage = () => {
   return (
     <div className="relative mx-auto flex min-h-screen max-w-[430px] flex-col overflow-hidden px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(28px,env(safe-area-inset-top))]">
       {/* фон: мягкое неоновое свечение */}
-      <div className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 animate-glowPulse rounded-full bg-cyan/25 blur-[100px]" />
-      <div className="pointer-events-none absolute -left-32 top-64 h-72 w-72 animate-glowPulse rounded-full bg-electric/25 blur-[100px] [animation-delay:1.2s]" />
+      <div className="pointer-events-none absolute -right-40 -top-40 h-[440px] w-[440px] ambient animate-glowPulse rounded-full bg-[radial-gradient(circle,rgba(0,240,255,0.22),transparent_70%)]" />
+      <div className="pointer-events-none absolute -left-44 top-52 h-[400px] w-[400px] ambient animate-glowPulse rounded-full bg-[radial-gradient(circle,rgba(43,127,255,0.24),transparent_70%)] [animation-delay:1.2s]" />
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.07]"
         style={{
@@ -78,10 +78,10 @@ export const WelcomePage = () => {
         {/* логотип */}
         <div className="mt-6 flex justify-center">
           <div className="relative flex h-36 w-36 items-center justify-center">
-            <div className="absolute inset-0 animate-orbit rounded-full border border-dashed border-cyan/30" />
+            <div className="ambient absolute inset-0 animate-orbit rounded-full border border-dashed border-cyan/30" />
             <div className="absolute inset-4 rounded-full border border-electric/20" />
             <span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan shadow-glow" />
-            <LogoMark className="relative h-20 w-20 animate-float drop-shadow-[0_0_24px_rgba(201,162,75,0.35)]" />
+            <LogoMark className="ambient relative h-20 w-20 animate-float" />
           </div>
         </div>
 
@@ -96,7 +96,7 @@ export const WelcomePage = () => {
           {features().map((f, i) => (
             <div
               key={f.title}
-              className="flex animate-fadeUp items-start gap-3 rounded-2xl border border-white/[0.07] bg-card/70 p-3.5 backdrop-blur-md"
+              className="flex animate-fadeUp items-start gap-3 surface rounded-2xl p-3.5"
               style={{ animationDelay: `${120 + i * 110}ms` }}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan/10 text-cyan ring-1 ring-cyan/25">
@@ -138,7 +138,7 @@ export const WelcomePage = () => {
             loading={loading}
             onClick={onLogin}
             icon={<Send className="h-5 w-5" />}
-            className="!bg-none !bg-[#2AABEE] !text-white shadow-[0_0_28px_rgba(42,171,238,0.45)] hover:brightness-110"
+            className="!text-white [--edge:#14699B] [--face:linear-gradient(#2AABEE,#2AABEE)] [--glow:rgba(42,171,238,0.35)]"
           >
             Войти через Telegram
           </Button>

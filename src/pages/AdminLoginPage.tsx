@@ -27,7 +27,7 @@ export const AdminLoginPage = () => {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[430px] flex-col px-5 pb-8 pt-[max(20px,env(safe-area-inset-top))]">
-      <Link to="/login" className="flex h-10 w-10 items-center justify-center rounded-2xl border border-line bg-card text-muted hover:text-white" aria-label="Назад">
+      <Link to="/login" className="flex h-10 w-10 items-center justify-center press surface rounded-2xl text-muted hover:text-white" aria-label="Назад">
         <ArrowLeft className="h-5 w-5" />
       </Link>
       <div className="flex flex-1 flex-col justify-center">

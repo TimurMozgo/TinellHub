@@ -12,7 +12,7 @@ export const Avatar = ({ name, size = 40, className }: { name: string; size?: nu
     .join('');
   return (
     <div
-      className={cn('flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-bg', palettes[hashString(name) % palettes.length], className)}
+      className={cn('flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-bg shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),inset_0_-3px_5px_rgba(0,20,60,0.28)]', palettes[hashString(name) % palettes.length], className)}
       style={{ width: size, height: size, fontSize: size * 0.38 }}
     >
       {initials || '?'}

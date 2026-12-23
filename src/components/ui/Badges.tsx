@@ -46,7 +46,7 @@ export const RankBadge = ({ role, className }: { role: Role; className?: string 
 export const CommissionBadge = ({ percent, size = 'md' }: { percent: number; size?: 'md' | 'lg' }) => (
   <div
     className={cn(
-      'flex shrink-0 items-baseline rounded-2xl border border-profit/40 bg-profit/10 font-num font-extrabold text-profit shadow-glowGreen',
+      'flex shrink-0 items-baseline rounded-2xl border border-profit/40 bg-profit/10 font-num font-extrabold text-profit',
       size === 'lg' ? 'px-4 py-2 text-3xl' : 'px-3 py-1.5 text-xl',
     )}
   >

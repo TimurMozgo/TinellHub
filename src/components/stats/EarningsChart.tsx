@@ -6,7 +6,7 @@ const ChartTooltip = ({ active, payload }: TooltipProps<number, string>) => {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload as ChartPoint;
   return (
-    <div className="rounded-xl border border-line bg-bg/95 px-3 py-2 text-xs shadow-xl backdrop-blur">
+    <div className="rounded-xl border border-line bg-bg/95 px-3 py-2 text-xs shadow-xl">
       <p className="font-semibold text-muted">{p.label}</p>
       <p className="mt-1 font-num text-sm font-extrabold text-white">{formatMoney(p.earned)}</p>
       <p className="mt-0.5 text-muted">
@@ -50,7 +50,7 @@ export const EarningsChart = ({ data, height = 200 }: { data: ChartPoint[]; heig
           strokeWidth={2}
           fill="url(#earnFill)"
           activeDot={{ r: 5, stroke: '#0A0D14', strokeWidth: 2, fill: '#00F0FF' }}
-          animationDuration={600}
+          isAnimationActive={false}
         />
       </AreaChart>
     </ResponsiveContainer>

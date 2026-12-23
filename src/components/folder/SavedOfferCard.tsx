@@ -24,7 +24,7 @@ export const SavedOfferCard = ({ offer, saved, onRemove }: Props) => {
     if (!ok) toast.info('Поделиться недоступно', 'Скопируйте ссылку и отправьте её вручную');
   };
   return (
-    <article data-tour="saved" className="animate-fadeUp rounded-3xl border border-line bg-card p-4">
+    <article data-tour="saved" className="surface rounded-3xl p-4">
       <div className="flex items-start gap-3">
         <CategoryIcon category={offer.category} />
         <div className="min-w-0 flex-1">
@@ -58,14 +58,14 @@ export const SavedOfferCard = ({ offer, saved, onRemove }: Props) => {
       <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2">
         <Link
           to={`/stats/${offer.id}`}
-          className="flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card2 text-sm font-bold text-white hover:border-cyan/40"
+          className="press btn-soft flex h-10 items-center justify-center gap-1.5 rounded-xl border border-line bg-card2 text-sm font-bold text-white"
         >
           <BarChart3 className="h-4 w-4 text-cyan" /> Статистика
         </Link>
-        <button onClick={onShare} disabled={!link} className="disabled:opacity-35 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card2 text-cyan hover:border-cyan/40" aria-label="Поделиться">
+        <button onClick={onShare} disabled={!link} className="press btn-soft disabled:pointer-events-none disabled:opacity-35 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card2 text-cyan" aria-label="Поделиться">
           <Share2 className="h-4 w-4" />
         </button>
-        <button onClick={onRemove} className="flex h-10 w-10 items-center justify-center rounded-xl border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20" aria-label="Убрать из сохранённых">
+        <button onClick={onRemove} className="press flex h-10 w-10 items-center justify-center rounded-xl border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20" aria-label="Убрать из сохранённых">
           <Trash2 className="h-4 w-4" />
         </button>
       </div>

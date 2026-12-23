@@ -46,7 +46,7 @@ export const OffersPage = () => {
     <div>
       <PageHeader title="Офферы" subtitle={loading ? 'Загрузка…' : `${offers.filter((o) => o.isActive).length} в каталоге · ${sellerRange(offers)} с каждой продажи`} />
       {/* в обучении поиск не липнет к верху, иначе он закрыл бы обведённую карточку */}
-      <div className={cn('-mx-4 px-4 pb-3 pt-1', !touring && 'sticky top-0 z-20 bg-bg/90 backdrop-blur-xl')}>
+      <div className={cn('-mx-4 px-4 pb-3 pt-1', !touring && 'glass-header sticky top-0 z-20')}>
         <div className="flex gap-2">
           <div className="flex h-12 flex-1 items-center gap-2.5 rounded-2xl border border-line bg-card px-4 focus-within:border-cyan/60">
             <Search className="h-[18px] w-[18px] text-muted" />
@@ -65,7 +65,7 @@ export const OffersPage = () => {
           </div>
           <button
             onClick={() => setSort(sort === 'desc' ? 'asc' : 'desc')}
-            className="flex h-12 items-center gap-1.5 rounded-2xl border border-line bg-card px-3 text-xs font-bold text-cyan"
+            className="press btn-soft flex h-12 items-center gap-1.5 rounded-2xl border border-line bg-card px-3 text-xs font-bold text-cyan"
             aria-label="Сортировка по комиссии"
           >
             {sort === 'desc' ? <ArrowDownWideNarrow className="h-4 w-4" /> : <ArrowUpNarrowWide className="h-4 w-4" />}

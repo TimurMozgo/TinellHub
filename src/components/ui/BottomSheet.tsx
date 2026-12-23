@@ -50,14 +50,14 @@ export const BottomSheet = ({ open, onClose, title, children }: Props) => {
   return createPortal(
     <div className="fixed inset-0 z-[90]">
       <div
-        className={cn('absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-250', visible ? 'opacity-100' : 'opacity-0')}
+        className={cn('absolute inset-0 bg-black/70 transition-opacity duration-250', visible ? 'opacity-100' : 'opacity-0')}
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         className={cn(
-          'absolute inset-x-0 bottom-0 mx-auto max-h-[88vh] max-w-[430px] overflow-y-auto rounded-t-[28px] border-t border-line bg-card pb-[max(20px,env(safe-area-inset-bottom))] transition-transform duration-300 ease-out',
+          'absolute inset-x-0 bottom-0 mx-auto max-h-[88vh] max-w-[430px] overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/10 bg-card will-change-transform pb-[max(20px,env(safe-area-inset-bottom))] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.3,1)]',
           visible ? 'translate-y-0' : 'translate-y-full',
         )}
       >

@@ -7,7 +7,7 @@ export const PageHeader = ({ title, subtitle, action, back }: { title: string; s
   return (
     <header className="mb-5 flex items-center gap-3 pt-2">
       {back && (
-        <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center rounded-2xl border border-line bg-card text-muted hover:text-white" aria-label="Назад">
+        <button onClick={() => navigate(-1)} className="flex h-10 w-10 items-center justify-center press surface rounded-2xl text-muted hover:text-white" aria-label="Назад">
           <ChevronLeft className="h-5 w-5" />
         </button>
       )}

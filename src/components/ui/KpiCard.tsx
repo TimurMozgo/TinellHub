@@ -20,7 +20,7 @@ const accents = {
 };
 
 export const KpiCard = ({ label, value, icon, accent = 'cyan', delta, sub, className }: Props) => (
-  <div className={cn('rounded-3xl border border-line bg-card p-4', className)}>
+  <div className={cn('surface rounded-3xl p-4', className)}>
     <div className="flex items-center justify-between">
       <span className={cn('flex h-8 w-8 items-center justify-center rounded-xl', accents[accent])}>{icon}</span>
       {delta !== undefined && delta !== null && (

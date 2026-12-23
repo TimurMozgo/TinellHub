@@ -28,7 +28,7 @@ export const TeamList = ({ team, myRole }: { team: TeamMember[]; myRole: Role })
     );
   }
   return (
-    <div className="overflow-hidden rounded-3xl border border-line bg-card">
+    <div className="overflow-hidden surface rounded-3xl">
       {team.map((p, i) => {
         const note = incomeNote(p, myRole);
         return (

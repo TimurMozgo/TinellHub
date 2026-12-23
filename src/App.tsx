@@ -30,7 +30,7 @@ export const App = () => {
   }, [bootstrap]);
 
   return (
-    <HashRouter>
+    <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Toaster />
       <Routes>
         <Route path="/login" element={<GuestRoute><WelcomePage /></GuestRoute>} />

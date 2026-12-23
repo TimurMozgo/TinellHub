@@ -14,6 +14,7 @@ import { simulateActivity } from '@/services/simulation';
 import { issueTag, tagOf } from '@/services/tags';
 import { bookingAlerts } from '@/services/survey';
 import type { Booking } from '@/types';
+import { isWeakDevice } from '@/lib/device';
 import { validateCard, validateIban } from '@/lib/validation';
 
 let n = 0;
@@ -266,4 +267,12 @@ test('база прошлой версии: метки появляются, к�
   migrateDb(db);
   assert.deepEqual(Object.keys(db.tags).sort(), codes);
   assert.equal(db.users.partner_quad, undefined);
+});
+
+test('слабое устройство: класс из Telegram важнее памяти и ядер', () => {
+  const tg = (c: string) => `Mozilla/5.0 (Linux; Android 13) Telegram-Android/11.3.3 (Samsung SM-A045F; Android 13; SDK 33; ${c})`;
+  assert.equal(isWeakDevice({ userAgent: tg('LOW'), deviceMemory: 8 }), true);
+  assert.equal(isWeakDevice({ userAgent: tg('HIGH'), deviceMemory: 2 }), false);
+  assert.equal(isWeakDevice({ userAgent: 'Mozilla/5.0', deviceMemory: 2 }), true);
+  assert.equal(isWeakDevice({ userAgent: 'iPhone' }), false);
 });

@@ -20,19 +20,20 @@ export default {
         num: ['Inter', 'Manrope', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        glow: '0 0 24px rgba(0, 240, 255, 0.25)',
-        glowGreen: '0 0 24px rgba(0, 230, 118, 0.25)',
+        glow: '0 0 14px rgba(0, 240, 255, 0.22)',
       },
       keyframes: {
+        screenIn: { '0%': { opacity: 0, transform: 'translate3d(var(--from, 0), 0, 0)' }, '100%': { opacity: 1, transform: 'none' } },
         fadeUp: { '0%': { opacity: 0, transform: 'translateY(10px)' }, '100%': { opacity: 1, transform: 'none' } },
         toastIn: { '0%': { opacity: 0, transform: 'translateY(-12px) scale(.96)' }, '100%': { opacity: 1, transform: 'none' } },
-        shimmer: { '0%': { backgroundPosition: '-400px 0' }, '100%': { backgroundPosition: '400px 0' } },
+        shimmer: { '0%': { transform: 'translateX(-100%)' }, '100%': { transform: 'translateX(100%)' } },
         pop: { '0%': { transform: 'scale(1)' }, '40%': { transform: 'scale(1.25)' }, '100%': { transform: 'scale(1)' } },
         float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-8px)' } },
         orbit: { '0%': { transform: 'rotate(0deg)' }, '100%': { transform: 'rotate(360deg)' } },
         glowPulse: { '0%,100%': { opacity: 0.55, transform: 'scale(1)' }, '50%': { opacity: 0.9, transform: 'scale(1.08)' } },
       },
       animation: {
+        screenIn: 'screenIn .32s cubic-bezier(.2,.8,.3,1) both',
         fadeUp: 'fadeUp .35s ease-out both',
         toastIn: 'toastIn .25s ease-out both',
         shimmer: 'shimmer 1.4s linear infinite',

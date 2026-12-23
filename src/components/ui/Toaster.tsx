@@ -17,7 +17,7 @@ export const Toaster = () => {
           key={t.id}
           role="status"
           className={cn(
-            'pointer-events-auto flex animate-toastIn items-start gap-3 rounded-2xl border bg-card/95 p-3.5 shadow-2xl backdrop-blur-xl',
+            'pointer-events-auto flex animate-toastIn items-start gap-3 rounded-2xl border bg-card p-3.5 shadow-xl',
             t.kind === 'success' && 'border-profit/30',
             t.kind === 'error' && 'border-danger/30',
             t.kind === 'info' && 'border-line',

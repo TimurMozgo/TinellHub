@@ -60,7 +60,7 @@ export const AdminPage = () => {
             await logout();
             navigate('/admin/login', { replace: true });
           }}
-          className="flex h-10 w-10 items-center justify-center rounded-2xl border border-line bg-card text-muted hover:text-white"
+          className="flex h-10 w-10 items-center justify-center press surface rounded-2xl text-muted hover:text-white"
           aria-label="Выйти"
         >
           <LogOut className="h-5 w-5" />
@@ -319,7 +319,7 @@ const PeopleTab = () => {
   if (!list) return <CardSkeleton lines={4} />;
   return (
     <>
-      <div className="divide-y divide-white/5 overflow-hidden rounded-3xl border border-line bg-card">
+      <div className="divide-y divide-white/5 overflow-hidden surface rounded-3xl">
         {list.map((p) => (
           <button key={p.user.id} onClick={() => setOpenId(p.user.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/5">
             <Avatar name={p.user.name} size={38} />
@@ -345,7 +345,7 @@ const PromoterSheet = ({ id, onClose }: { id: string | null; onClose: () => void
     <BottomSheet open={!!id} onClose={onClose} title={value?.user.name ?? 'Промоутер'}>
       {value && (
         <div className="space-y-5">
-          <Card className="space-y-2.5 bg-bg/60 text-sm">
+          <Card className="space-y-2.5 text-sm">
             <Row label="Ранг" value={<RankBadge role={value.data.career.role} />} />
             <Row label="Заработано" value={formatMoney(value.data.balance.earned)} />
             <Row label="Доступно к выводу" value={formatMoney(value.data.balance.available)} />

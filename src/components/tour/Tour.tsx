@@ -125,7 +125,7 @@ const TourView = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const button = 'flex h-12 items-center justify-center rounded-2xl px-1 whitespace-nowrap border-[1.5px] bg-transparent text-center text-[13px] font-bold transition-all active:scale-[0.97] disabled:opacity-35';
+  const button = 'flex h-12 items-center justify-center rounded-2xl px-1 whitespace-nowrap border-[1.5px] bg-transparent text-center text-[13px] font-bold press disabled:opacity-35';
   const gold = 'border-[#F1CD77] text-[#F1CD77] shadow-[0_0_8px_rgba(241,205,119,0.5),inset_0_0_8px_rgba(241,205,119,0.18)] hover:bg-[#F1CD77]/10';
   const red = 'border-danger text-danger shadow-[0_0_8px_rgba(255,77,106,0.55),inset_0_0_8px_rgba(255,77,106,0.2)] hover:bg-danger/10';
 

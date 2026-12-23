@@ -93,7 +93,7 @@ export const ProfilePage = () => {
                 haptic('light');
                 navigate(path, { state: { sheet: true } });
               }}
-              className="relative min-w-0 rounded-3xl border border-line bg-card p-4 text-left first:col-span-2 transition-all duration-200 hover:border-cyan/40 active:scale-[0.97]"
+              className="press surface min-w-0 rounded-3xl p-4 text-left first:col-span-2"
             >
               <span className={cn('flex h-12 w-12 items-center justify-center rounded-2xl', tone)}>
                 <Icon className="h-6 w-6" />
@@ -105,7 +105,7 @@ export const ProfilePage = () => {
           );
         })}
       </nav>
-      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.3.0</p>
+      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.4.0</p>
 
       <BottomSheet open={!!current} onClose={close} title={section?.title}>
         {section && <section.Panel key={section.path} />}
@@ -137,7 +137,7 @@ const UserCard = () => {
   return (
     <Card data-tour="user">
       <div className="flex items-center gap-4">
-        <Avatar name={user.name} size={64} className="shrink-0 shadow-glow" />
+        <Avatar name={user.name} size={64} className="shrink-0" />
         <div className="min-w-0 flex-1">
           {editing ? (
             <>
