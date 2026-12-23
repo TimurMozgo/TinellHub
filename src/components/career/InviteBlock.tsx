@@ -5,7 +5,8 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { CAREER_RULES } from '@/data/config';
 import { allOffers } from '@/data/offers';
 import { shareLink } from '@/lib/telegram';
-import { inviteLinkFor, sellerRange } from '@/services/calc';
+import { sellerRange } from '@/services/calc';
+import { inviteLinkFor } from '@/services/links';
 import { toast } from '@/store/toastStore';
 import type { CareerStatus, User } from '@/types';
 
@@ -26,6 +27,14 @@ export const InviteBlock = ({ user, career }: { user: User; career: CareerStatus
     );
   }
   const invite = inviteLinkFor(user.referralCode);
+  if (!invite) {
+    return (
+      <p className="text-[13px] leading-snug text-muted">
+        <span className="block text-sm font-bold text-white">Приглашения открыты</span>
+        Ссылка появится здесь, когда админ подключит бота хаба.
+      </p>
+    );
+  }
   const onInvite = async () => {
     const ok = await shareLink(invite, `Присоединяйся к TinellHub: ${sellerRange(allOffers())} с каждой продажи по своей ссылке. Вход через Telegram за пару секунд`);
     if (!ok) toast.info('Скопируйте ссылку', 'Поделиться напрямую не получилось');

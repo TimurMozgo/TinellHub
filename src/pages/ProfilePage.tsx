@@ -1,8 +1,9 @@
-import { BarChart3, Check, ClipboardList, Pencil, Settings, Wallet, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, Check, ClipboardList, Link2, Pencil, Settings, Wallet, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { BookingsPanel } from '@/components/profile/BookingsPanel';
+import { LinksPanel } from '@/components/profile/LinksPanel';
 import { SettingsPanel } from '@/components/profile/SettingsPanel';
 import { StatsPanel } from '@/components/profile/StatsPanel';
 import { WalletPanel } from '@/components/profile/WalletPanel';
@@ -29,8 +30,19 @@ interface Section {
   Panel: ComponentType;
 }
 
-/** Разделы профиля: плитка открывает плашку снизу, у каждой свой адрес */
+/** Разделы кабинета: плитка открывает плашку снизу, у каждой свой адрес */
 const SECTIONS: Section[] = [
+  {
+    path: '/links',
+    title: 'Мои ссылки',
+    icon: Link2,
+    tone: 'bg-[#A78BFA]/15 text-[#C4B5FD]',
+    hint: (d) => {
+      const off = d.savedOffers.filter((s) => s.tag && s.tag.status !== 'active').length;
+      return off ? `Отключено меток: ${off}` : 'Личные метки и правила';
+    },
+    Panel: LinksPanel,
+  },
   {
     path: '/bookings',
     title: 'Заявки',
@@ -67,10 +79,10 @@ export const ProfilePage = () => {
 
   return (
     <div>
-      <PageHeader title="Профиль" />
+      <PageHeader title="Личный кабинет" />
       <UserCard />
 
-      <nav className="mt-4 grid grid-cols-2 gap-3" aria-label="Разделы профиля">
+      <nav className="mt-4 grid grid-cols-2 gap-3" aria-label="Разделы кабинета">
         {SECTIONS.map(({ path, title, icon: Icon, tone, hint }) => {
           const fresh = path === '/bookings' && !!data?.alerts.length;
           return (
@@ -81,7 +93,7 @@ export const ProfilePage = () => {
                 haptic('light');
                 navigate(path, { state: { sheet: true } });
               }}
-              className="relative min-w-0 rounded-3xl border border-line bg-card p-4 text-left transition-all duration-200 hover:border-cyan/40 active:scale-[0.97]"
+              className="relative min-w-0 rounded-3xl border border-line bg-card p-4 text-left first:col-span-2 transition-all duration-200 hover:border-cyan/40 active:scale-[0.97]"
             >
               <span className={cn('flex h-12 w-12 items-center justify-center rounded-2xl', tone)}>
                 <Icon className="h-6 w-6" />
@@ -93,7 +105,7 @@ export const ProfilePage = () => {
           );
         })}
       </nav>
-      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.2.0</p>
+      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.3.0</p>
 
       <BottomSheet open={!!current} onClose={close} title={section?.title}>
         {section && <section.Panel key={section.path} />}
@@ -119,7 +131,7 @@ const UserCard = () => {
     setUser(updated);
     setSaving(false);
     setEditing(false);
-    toast.success('Профиль обновлён');
+    toast.success('Имя обновлено');
   };
 
   return (

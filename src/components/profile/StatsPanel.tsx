@@ -33,7 +33,7 @@ const StatsSkeleton = () => (
   </div>
 );
 
-/** Статистика заработка: плашка в профиле */
+/** Статистика заработка: плашка в кабинете */
 export const StatsPanel = () => {
   const { data, dataLoading, syncing, sync } = useAppStore();
   const [period, setPeriod] = useState<Period>('30d');

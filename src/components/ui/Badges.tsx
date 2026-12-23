@@ -1,11 +1,13 @@
 import { Crown, Gem, GraduationCap, Rocket } from 'lucide-react';
 import { getRank } from '@/data/ranks';
 import { cn } from '@/lib/cn';
-import type { BookingStatus, PayoutStatus, Role, TransactionStatus } from '@/types';
+import { TAG_STATUS_LABEL } from '@/services/tags';
+import type { BookingStatus, PayoutStatus, Role, TagStatus, TransactionStatus } from '@/types';
 
 const statusMap: Record<TransactionStatus, { label: string; cls: string }> = {
   pending: { label: 'Удержание', cls: 'bg-warn/10 text-warn border-warn/30' },
   waiting: { label: `Ждёт нормы`, cls: 'bg-electric/10 text-[#6BA6FF] border-electric/30' },
+  frozen: { label: 'Заморожено', cls: 'bg-danger/10 text-danger border-danger/30' },
   available: { label: 'Доступно', cls: 'bg-profit/10 text-profit border-profit/30' },
 };
 
@@ -74,4 +76,14 @@ export const PAYOUT_STATUS: Record<PayoutStatus, { label: string; cls: string }>
 
 export const PayoutStatusBadge = ({ status }: { status: PayoutStatus }) => (
   <span className={cn('inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold', PAYOUT_STATUS[status].cls)}>{PAYOUT_STATUS[status].label}</span>
+);
+
+const TAG_STATUS_CLS: Record<TagStatus, string> = {
+  active: 'bg-profit/10 text-profit border-profit/30',
+  paused: 'bg-warn/10 text-warn border-warn/30',
+  blocked: 'bg-danger/10 text-danger border-danger/30',
+};
+
+export const TagStatusBadge = ({ status }: { status: TagStatus }) => (
+  <span className={cn('inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold', TAG_STATUS_CLS[status])}>{TAG_STATUS_LABEL[status]}</span>
 );

@@ -53,6 +53,8 @@ interface RawData {
   };
   payouts?: { minAmount?: number | string; businessDays?: number | string };
   survey?: { delayHours?: number | string; questions?: Partial<SurveyQuestion>[] };
+  hubApp?: string;
+  linkRules?: { ban?: string[]; steps?: { title?: string; text?: string }[] };
   careerLevels?: Partial<CareerLevel>[];
   offers?: OfferRow[];
 }
@@ -120,6 +122,15 @@ export const CAREER_RULES = {
 export const PAYOUT_RULES = {
   minAmount: toNum(raw.payouts?.minAmount, 500),
   businessDays: toNum(raw.payouts?.businessDays, 3),
+};
+
+/** Адрес мини-аппа самого хаба для приглашений в команду. Пусто — ссылку-приглашение не показываем */
+export const HUB_APP = str(raw.hubApp);
+
+/** Правила работы со ссылками: что запрещено и что будет за нарушение */
+export const LINK_RULES = {
+  ban: (raw.linkRules?.ban ?? []).map((x) => str(x)).filter(Boolean),
+  steps: (raw.linkRules?.steps ?? []).map((s) => ({ title: str(s.title), text: str(s.text) })).filter((s) => s.title),
 };
 
 export const SURVEY = {

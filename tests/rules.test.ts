@@ -7,7 +7,11 @@ import { careerStatus, monthOf, replayCareer, uplineOf, type Person, type Sale }
 import { FULL, splitSale } from '@/services/commission';
 import { diffFromBase, editFromForm, makeOfferRow, validateOffer } from '@/services/offerForm';
 import { allSales, balanceOf, buildView, promotersOf, replayOf, splitForBooking } from '@/services/ledger';
+import { migrateDb } from '@/services/api';
+import { appLinkError, inviteLinkFor, tagLink } from '@/services/links';
 import { buildDemoDb } from '@/services/seed';
+import { simulateActivity } from '@/services/simulation';
+import { issueTag, tagOf } from '@/services/tags';
 import { bookingAlerts } from '@/services/survey';
 import type { Booking } from '@/types';
 import { validateCard, validateIban } from '@/lib/validation';
@@ -186,4 +190,80 @@ test('проверка карты и IBAN', () => {
   assert.ok(validateCard('4242 4242 4242 4243'));
   assert.equal(validateIban('UA21 3223 1300 0002 6007 2335 6600 1'), null);
   assert.ok(validateIban('UA22 3223 1300 0002 6007 2335 6600 1'));
+});
+
+test('метка: своя у каждой пары, годится для startapp и не меняется при повторной выдаче', () => {
+  const db = buildDemoDb(at('2026-12-22'));
+  const codes = Object.values(db.tags).map((t) => t.code);
+  assert.equal(new Set(codes).size, codes.length);
+  assert.ok(codes.every((c) => /^[A-Za-z0-9_-]{1,64}$/.test(c)));
+  for (const u of promotersOf(db)) for (const s of db.data[u.id].savedOffers) assert.ok(tagOf(db, u.id, s.offerId), `${u.id} ${s.offerId}`);
+  const tag = tagOf(db, 'demo_denis', 'autoservice')!;
+  assert.equal(issueTag(db, 'demo_denis', baseOffer('autoservice')!), tag);
+  assert.equal(tag.status, 'blocked');
+});
+
+test('ссылка с меткой: мини-апп, сайт и оффер без адреса', () => {
+  const quad = baseOffer('quad')!;
+  const link = (l: string) => tagLink({ ...quad, link: l }, 'quad_x1');
+  assert.equal(link(''), null);
+  assert.equal(link('https://t.me/some_bot/app'), 'https://t.me/some_bot/app?startapp=quad_x1');
+  assert.equal(link('t.me/some_bot/app'), 'https://t.me/some_bot/app?startapp=quad_x1');
+  // start= открыл бы чат с ботом
+  assert.equal(link('https://t.me/some_bot?start=old&startapp=old'), 'https://t.me/some_bot?startapp=quad_x1');
+  assert.equal(new URL(link('https://site.example/p?a=1')!).searchParams.get('utm_content'), 'quad_x1');
+  assert.equal(link('https://site.example/p?a=1')!.includes('a=1&'), true);
+  for (const bad of ['javascript:alert(1)', 'https://t.me/', 'https://t.me/+invite', 't.me/ab', 'some_bot']) assert.ok(appLinkError(bad), bad);
+  for (const ok of ['', 't.me/some_bot/app', 'https://t.me/some_bot', 'https://site.example']) assert.equal(appLinkError(ok), null, ok);
+  assert.equal(inviteLinkFor('TIMUR777', ''), null);
+  assert.equal(inviteLinkFor('TIMUR777', 't.me/some_bot/app'), 'https://t.me/some_bot/app?startapp=ref_TIMUR777');
+});
+
+test('заморозка метки: деньги уходят из доступных, остальные метки не страдают, снятие возвращает', () => {
+  const now = at('2026-12-22');
+  const db = buildDemoDb(now);
+  const view = () => buildView(db, 'demo_timur', now).data;
+  const before = view();
+  const tag = tagOf(db, 'demo_timur', 'fitness')!;
+  Object.assign(tag, { status: 'blocked', frozen: true });
+  const after = view();
+  const total = (b: typeof before.balance) => Math.round((b.pending + b.available + b.frozen + b.inPayout + b.paid) * 100);
+  assert.ok(after.balance.frozen > 0 && after.balance.available < before.balance.available && after.balance.available >= 0);
+  assert.equal(total(after.balance), total(before.balance));
+  assert.equal(after.balance.earned, before.balance.earned);
+  assert.ok(after.transactions.every((t) => (t.status === 'frozen') === (t.kind === 'sale' && t.offerId === 'fitness')));
+  assert.equal(after.savedOffers.find((s) => s.offerId === 'barber')!.tag!.status, 'active');
+  // доход наставника с этих продаж не замораживается
+  assert.equal(buildView(db, 'demo_oleg', now).data.balance.frozen, 0);
+  Object.assign(tag, { status: 'active', frozen: false });
+  assert.deepEqual(view().balance, before.balance);
+});
+
+test('заморозку нельзя обойти выводом: выплаченное вычитается из незамороженного', () => {
+  const tx = (status: 'available' | 'frozen', amount: number) => ({ id: status, kind: 'sale' as const, offerId: 'quad', offerTitle: '', amount, check: 0, status, createdAt: '' });
+  const paid = { id: 'p', number: '', userId: '', userName: '', amount: 800, method: 'card' as const, requisites: '', status: 'paid' as const, createdAt: '', updatedAt: '' };
+  const b = balanceOf([tx('available', 500), tx('frozen', 1000)], [paid]);
+  assert.deepEqual([b.available, b.frozen], [0, 700]);
+});
+
+test('по отключённой метке заявки и переходы не приходят, по остальным приходят', () => {
+  const db = buildDemoDb(at('2026-12-22'));
+  const user = db.users.demo_timur;
+  tagOf(db, user.id, 'barber')!.status = 'paused';
+  const data = { ...db.data.demo_timur, lastSyncAt: new Date(Date.now() - 72 * 3_600_000).toISOString() };
+  const clicks = (d: typeof data, id: string) => d.savedOffers.find((s) => s.offerId === id)!.clicks;
+  const r = simulateActivity(user, data, db.bookings, (id) => tagOf(db, user.id, id));
+  assert.equal(clicks(r.data, 'barber'), clicks(data, 'barber'));
+  assert.ok(r.newClicks > 0);
+  assert.ok(r.newBookings.every((b) => b.offerId !== 'barber' && b.tagCode === tagOf(db, user.id, b.offerId)!.code));
+});
+
+test('база прошлой версии: метки появляются, кабинеты партнёров исчезают', () => {
+  const db = buildDemoDb(at('2026-12-22'));
+  const codes = Object.keys(db.tags).sort();
+  db.tags = {};
+  db.users.partner_quad = { ...db.users.admin, id: 'partner_quad', kind: 'partner' as 'admin' };
+  migrateDb(db);
+  assert.deepEqual(Object.keys(db.tags).sort(), codes);
+  assert.equal(db.users.partner_quad, undefined);
 });

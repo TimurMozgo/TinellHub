@@ -63,6 +63,7 @@ export const OffersTab = () => {
                 <p className="text-xs text-muted">
                   {formatMoney(o.price)} · комиссия {o.commissionPercent.toLocaleString('ru-RU')}%{!o.isActive && ' · не в каталоге'}
                 </p>
+                <p className={cn('truncate text-xs', o.link ? 'text-cyan' : 'text-warn')}>{o.link ? o.link.replace(/^https?:\/\//, '') : 'Мини-апп не подключён'}</p>
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -160,14 +161,16 @@ const OfferFormView = ({ offer, onSaved }: { offer?: Offer; onSaved: () => Promi
         <Input label="Общая комиссия, %" name="commission" inputMode="decimal" icon={<Percent className="h-5 w-5" />} value={form.commissionPercent} error={errors.commissionPercent} onChange={(e) => set('commissionPercent', e.target.value.replace(/[^\d.,]/g, ''))} />
       </div>
       <Input
-        label="Реферальная ссылка"
+        label="Ссылка на мини-апп партнёра"
         name="link"
-        type="url"
-        placeholder="https://"
+        type="text"
+        inputMode="url"
+        autoCapitalize="none"
+        placeholder="t.me/имя_бота/app"
         icon={<Link2 className="h-5 w-5" />}
         value={form.link}
         error={errors.link}
-        hint="Если оставить пустой, клиент запишется через TinellHub"
+        hint="Метку промоутера хаб добавит сам: ?startapp=код. Без адреса ссылки у промоутеров не появятся"
         onChange={(e) => set('link', e.target.value)}
       />
 

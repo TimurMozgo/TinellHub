@@ -45,7 +45,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const wa = getWebApp();
     const tgUser = wa?.initDataUnsafe.user;
     const tg = wa && tgUser ? { initData: wa.initData, user: tgUser, inviteRef: pendingInvite() ?? undefined } : null;
-    const user = !tg ? await api.auth.loginDemo(demoUserId, kind) : kind === 'promoter' ? await api.auth.loginPromoter(tg) : await api.auth.loginStaff(kind, tg);
+    const user = !tg ? await api.auth.loginDemo(demoUserId, kind) : kind === 'promoter' ? await api.auth.loginPromoter(tg) : await api.auth.loginAdmin(tg);
     try {
       localStorage.removeItem(INVITE_KEY);
     } catch {

@@ -17,14 +17,14 @@ interface AppState {
   syncing: boolean;
   loadOffers: () => Promise<void>;
   loadData: () => Promise<void>;
-  /** Перечитать данные без трекера: партнёр или админ мог что-то изменить */
+  /** Перечитать данные без трекера: админ мог что-то изменить */
   pull: () => Promise<void>;
   sync: (manual?: boolean) => Promise<void>;
   isSaved: (offerId: string) => boolean;
   toggleSave: (offerId: string) => Promise<void>;
   removeSaved: (offerId: string) => Promise<void>;
   updateSettings: (patch: Partial<UserSettings>) => Promise<void>;
-  /** Заявки просмотрены: гасит точку на «Профиле» */
+  /** Заявки просмотрены: гасит точку на аватаре */
   markAlertsSeen: () => Promise<void>;
   markTourDone: () => Promise<void>;
   resetData: () => Promise<void>;
@@ -123,7 +123,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       return;
     }
     // Оптимистичное обновление: UI меняется мгновенно
-    set({ data: { ...data, savedOffers: [makeSavedOffer(user, offerId), ...data.savedOffers] } });
+    set({ data: { ...data, savedOffers: [{ ...makeSavedOffer(offerId), link: null }, ...data.savedOffers] } });
     haptic('success');
     try {
       const next = await api.folder.save(offerId);

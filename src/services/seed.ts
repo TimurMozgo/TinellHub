@@ -1,13 +1,14 @@
-import { OFFERS, PAYOUT_RULES } from '@/data/config';
+import { PAYOUT_RULES } from '@/data/config';
 import { getOffer } from '@/data/offers';
 import { daysAgo, toYmd } from '@/lib/date';
 import { createRng, hashString, poisson, uid, type Rng } from '@/lib/random';
-import type { Booking, DailyStat, Payout, PayoutStatus, SavedOffer, Survey, Transaction, User, UserData } from '@/types';
+import type { Booking, DailyStat, Payout, PayoutStatus, SavedOffer, Survey, Tag, Transaction, User, UserData } from '@/types';
 import { completeBooking, makeBookingNumber, receiptMock } from './bookings';
-import { commissionFor, prepaymentFor, refLinkFor } from './calc';
+import { commissionFor, prepaymentFor } from './calc';
 import type { DbSchema } from './db';
 import { buildView } from './ledger';
 import { restOf } from './survey';
+import { issueTag, tagOf } from './tags';
 
 export const emptyUserData = (): UserData => ({
   savedOffers: [],
@@ -17,18 +18,13 @@ export const emptyUserData = (): UserData => ({
   lastSyncAt: new Date().toISOString(),
 });
 
-export const makeSavedOffer = (user: User, offerId: string, savedAt = new Date()): SavedOffer => {
-  const offer = getOffer(offerId);
-  if (!offer) throw new Error(`Unknown offer ${offerId}`);
-  return {
-    offerId,
-    savedAt: savedAt.toISOString(),
-    personalRefLink: refLinkFor(user.referralCode, offer),
-    clicks: 0,
-    conversions: 0,
-    earned: 0,
-  };
-};
+export const makeSavedOffer = (offerId: string, savedAt = new Date()): SavedOffer => ({
+  offerId,
+  savedAt: savedAt.toISOString(),
+  clicks: 0,
+  conversions: 0,
+  earned: 0,
+});
 
 /** Профиль трафика оффера для пользователя: клики в день и конверсия */
 export const trafficProfile = (userId: string, offerId: string) => {
@@ -106,7 +102,7 @@ export const visitTime = (dayOffset: number, rnd: () => number, now = new Date()
 };
 
 export const makeClientBooking = (
-  p: { user: User; offerId: string; existing: Booking[]; rnd: () => number; createdAt: Date; visitAt: Date; clientName?: string },
+  p: { user: User; offerId: string; existing: Booking[]; rnd: () => number; createdAt: Date; visitAt: Date; clientName?: string; tagCode?: string },
 ): Booking => {
   const offer = getOffer(p.offerId)!;
   const total = Math.round((offer.price * (0.8 + p.rnd() * 0.4)) / 100) * 100;
@@ -119,6 +115,7 @@ export const makeClientBooking = (
     offerTitle: offer.title,
     promoterId: p.user.id,
     promoterName: p.user.name,
+    tagCode: p.tagCode,
     clientName,
     clientPhone: randomPhone(p.rnd),
     visitAt: p.visitAt.toISOString(),
@@ -215,11 +212,11 @@ const answered = (b: Booking, answers: Record<string, boolean>): Survey => ({
 const ALL_YES = { visited: true, liked: true, on_time: true, recommend: true, paid: true };
 
 /**
- * Демо-база: структура из 16 промоутеров с тремя месяцами продаж, по партнёру на каждый оффер, админ,
+ * Демо-база: структура из 16 промоутеров с тремя месяцами продаж и личными метками, админ,
  * заявки во всех статусах, ответы на опрос и выплаты.
  */
 export const buildDemoDb = (now = new Date()): DbSchema => {
-  const db: DbSchema = { version: 3, users: {}, data: {}, bookings: [], payouts: [], offers: [], offerEdits: {} };
+  const db: DbSchema = { version: 3, users: {}, data: {}, bookings: [], payouts: [], offers: [], offerEdits: {}, tags: {} };
   const monthsAgo = (n: number) => new Date(now.getFullYear(), now.getMonth() - n, 1).toISOString();
   const base = { role: 'promoter' as const, totalEarnings: 0, referralCode: '', createdAt: monthsAgo(3) };
 
@@ -238,18 +235,21 @@ export const buildDemoDb = (now = new Date()): DbSchema => {
     const savedOffers = p.offers.map((id) => {
       const own = transactions.filter((t) => t.offerId === id);
       return {
-        ...makeSavedOffer(user, id, new Date(user.createdAt)),
+        ...makeSavedOffer(id, new Date(user.createdAt)),
         clicks: dailyStats.filter((d) => d.offerId === id).reduce((a, d) => a + d.clicks, 0),
         conversions: own.length,
         earned: own.reduce((a, t) => a + t.amount, 0),
       };
     });
     db.data[p.id] = { ...emptyUserData(), savedOffers, transactions, dailyStats, lastSyncAt: now.toISOString() };
+    p.offers.forEach((id) => issueTag(db, p.id, getOffer(id)!, new Date(user.createdAt)));
   });
 
-  OFFERS.forEach((o) => {
-    db.users[`partner_${o.id}`] = { ...base, id: `partner_${o.id}`, kind: 'partner', name: o.title, businessId: o.id };
-  });
+  // Метки с нарушениями, чтобы у админа были видны все статусы
+  const punish = (userId: string, offerId: string, patch: Partial<Tag>) => Object.assign(tagOf(db, userId, offerId)!, patch, { updatedAt: daysAgo(1, now).toISOString() });
+  punish('demo_lena', 'yoga', { status: 'paused', warnings: 1, reason: 'Жалоба на рассылку в чужом чате, проверяем' });
+  punish('demo_denis', 'autoservice', { status: 'blocked', frozen: true, warnings: 2, reason: 'Повторная рассылка незнакомым людям' });
+
   db.users.admin = { ...base, id: 'admin', kind: 'admin', name: 'Админ TinellHub' };
 
   // Заявки
@@ -279,8 +279,9 @@ export const buildDemoDb = (now = new Date()): DbSchema => {
     const user = db.users[step.who ?? DEMO_PROMOTER];
     const visitAt = visitTime(step.day, rng.next, now);
     const createdAt = new Date(Math.min(now.getTime() - rng.int(20, 600) * 60000, visitAt.getTime() - 86_400_000));
+    const offerId = step.offerId ?? TIMUR_OFFERS[i % TIMUR_OFFERS.length];
     let b = makeClientBooking({
-      user, offerId: step.offerId ?? TIMUR_OFFERS[i % TIMUR_OFFERS.length], existing: db.bookings, rnd: rng.next, createdAt, visitAt, clientName: CLIENT_NAMES[i % CLIENT_NAMES.length],
+      user, offerId, tagCode: tagOf(db, user.id, offerId)?.code, existing: db.bookings, rnd: rng.next, createdAt, visitAt, clientName: CLIENT_NAMES[i % CLIENT_NAMES.length],
     });
     if (step.status !== 'waiting') b = { ...b, status: 'in_work', confirmedAt: new Date(createdAt.getTime() + 40 * 60000).toISOString() };
     if (step.status === 'done') {

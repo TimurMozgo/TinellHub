@@ -3,10 +3,11 @@ import { getOffer } from '@/data/offers';
 import { DAY_MS } from '@/lib/date';
 import type { AppData, Balance, Booking, Payout, TeamMember, Transaction, TransactionStatus, User } from '@/types';
 import { careerStatus, isActiveIn, monthOf, replayCareer, uplineOf, type Replay, type Sale } from './career';
-import { refLinkFor } from './calc';
 import { shareAmount, splitSale } from './commission';
 import type { DbSchema } from './db';
+import { tagLink } from './links';
 import { bookingAlerts } from './survey';
+import { tagOf } from './tags';
 
 /** Все расчёты денег и рангов идут отсюда: журнал продаж → ранги → доход каждого → баланс */
 
@@ -65,11 +66,16 @@ export const balanceOf = (transactions: Transaction[], payouts: Payout[]): Balan
   const inPayout = sum(payouts.filter((p) => p.status === 'requested' || p.status === 'processing'));
   const pending = by('pending');
   const free = by('available');
+  const frozen = by('frozen');
+  // Уже выведенные деньги вычитаем сначала из незамороженных: иначе заморозку можно было бы обойти выводом
+  const rest = free + frozen - paid - inPayout;
+  const available = Math.max(0, free - paid - inPayout);
   return {
-    earned: Math.round((pending + free) * 100) / 100,
+    earned: Math.round((pending + free + frozen) * 100) / 100,
     pending,
     waiting: by('waiting'),
-    available: Math.round((free - paid - inPayout) * 100) / 100,
+    frozen: Math.max(0, Math.round((rest - available) * 100) / 100),
+    available: Math.round(available * 100) / 100,
     inPayout,
     paid,
   };
@@ -112,16 +118,17 @@ export const buildView = (db: DbSchema, userId: string, now = new Date()): { use
   const r = replayOf(db, now);
   const sales = allSales(db);
   const stored = db.data[userId];
-  const own = stored.transactions.map((t) => ({ ...t, status: statusByAge(t.createdAt, t.offerId, now.getTime()) }));
+  const own = stored.transactions.map((t) => ({ ...t, status: tagOf(db, userId, t.offerId)?.frozen ? ('frozen' as const) : statusByAge(t.createdAt, t.offerId, now.getTime()) }));
   const network = networkTransactions(db, r, sales, userId, now.getTime());
   const transactions = [...own, ...network].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const payouts = db.payouts.filter((p) => p.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const balance = balanceOf(transactions, payouts);
   const career = careerStatus(r, userId);
-  // ссылку собираем заново: админ мог изменить адрес лендинга
+  // ссылку собираем заново: админ мог изменить адрес мини-аппа
   const savedOffers = stored.savedOffers.map((s) => {
     const offer = getOffer(s.offerId);
-    return offer ? { ...s, personalRefLink: refLinkFor(db.users[userId].referralCode, offer) } : s;
+    const tag = tagOf(db, userId, s.offerId);
+    return { ...s, tag, link: offer && tag ? tagLink(offer, tag.code) : null };
   });
   const seen = new Set(stored.seenAlerts);
   const alerts = bookingAlerts(db.bookings.filter((b) => b.promoterId === userId), now.getTime()).filter((a) => !seen.has(a));

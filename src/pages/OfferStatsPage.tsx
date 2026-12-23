@@ -9,7 +9,7 @@ import { CommissionBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
-import { CopyField } from '@/components/ui/CopyField';
+import { TagLink } from '@/components/links/TagLink';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -68,7 +68,7 @@ export const OfferStatsPage = () => {
 
           {saved ? (
             <Card className="space-y-2.5">
-              <CopyField label="Ваша ссылка на мини-апку" value={saved.personalRefLink} />
+              <TagLink saved={saved} />
             </Card>
           ) : (
             offer.isActive && (

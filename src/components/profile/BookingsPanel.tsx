@@ -21,7 +21,7 @@ const FILTERS: { value: BookingStatus | 'all'; label: string }[] = [
   { value: 'done', label: 'Завершено' },
 ];
 
-/** Заявки клиентов промоутера: те же статусы, что видят клиент и партнёр */
+/** Заявки клиентов промоутера: статусы приходят из мини-аппов партнёров */
 export const BookingsPanel = () => {
   const [filter, setFilter] = useState<BookingStatus | 'all'>('all');
   const { value: all } = usePolled(() => api.bookings.mine(), []);
@@ -112,7 +112,7 @@ export const BookingsPanel = () => {
         </div>
       )}
 
-      <p className="mt-6 text-center text-xs text-muted">Статусы меняет партнёр в своём кабинете, а на опрос отвечает клиент после визита.</p>
+      <p className="mt-6 text-center text-xs text-muted">Статусы приходят из мини-аппа партнёра. Пока это демо, заявки имитируются.</p>
     </div>
   );
 };

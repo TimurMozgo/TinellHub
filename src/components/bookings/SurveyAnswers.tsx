@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 import { surveyQuestions } from '@/services/survey';
 import type { Booking } from '@/types';
 
-/** Ответы клиента на мини-опрос — одинаково у партнёра, промоутера и админа */
+/** Ответы клиента на мини-опрос — одинаково у промоутера и админа */
 export const SurveyAnswers = ({ b }: { b: Booking }) => {
   if (!b.survey) return b.status === 'done' ? <p className="mt-3 text-[11px] text-muted">Клиент ещё не ответил на опрос</p> : null;
   const { answers } = b.survey;

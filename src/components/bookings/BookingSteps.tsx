@@ -10,7 +10,7 @@ const STEPS: { status: BookingStatus; title: string; text: string }[] = [
 
 const order: BookingStatus[] = ['waiting', 'in_work', 'done'];
 
-/** Шкала статусов заявки: одна и та же у клиента, промоутера и партнёра */
+/** Шкала статусов заявки: одна и та же у промоутера и админа */
 export const BookingSteps = ({ status, compact }: { status: BookingStatus; compact?: boolean }) => {
   const current = order.indexOf(status);
   if (compact) {

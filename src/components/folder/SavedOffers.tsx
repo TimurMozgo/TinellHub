@@ -9,7 +9,7 @@ import { getOffer } from '@/data/offers';
 import { formatMoney, plural } from '@/lib/format';
 import { useAppStore } from '@/store/appStore';
 
-/** Сохранённые офферы с личными ссылками: вкладка в «Офферах» */
+/** Сохранённые офферы с личными ссылками: своя вкладка в нижнем меню */
 export const SavedOffers = () => {
   const { data, removeSaved } = useAppStore();
   const navigate = useNavigate();

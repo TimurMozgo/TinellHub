@@ -3,6 +3,7 @@ import { PlanCard } from '@/components/career/PlanCard';
 import { InviteBlock } from '@/components/career/InviteBlock';
 import { RankLadder } from '@/components/career/RankLadder';
 import { TeamList } from '@/components/career/TeamList';
+import { LinkRules } from '@/components/links/LinkRules';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { roleIcon } from '@/components/ui/Badges';
 import { Card } from '@/components/ui/Card';
@@ -106,6 +107,11 @@ export const CareerPage = () => {
               ))}
             </ol>
           </Card>
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-lg font-bold">Правила ссылок</h2>
+          <LinkRules />
         </section>
 
         <section className="pb-2">

@@ -1,4 +1,4 @@
-import { BadgeCheck, Link2, Send, ShieldCheck, Store, TrendingUp } from 'lucide-react';
+import { BadgeCheck, Link2, Send, ShieldCheck, TrendingUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
@@ -25,11 +25,11 @@ const features = () => [
   {
     icon: BadgeCheck,
     title: 'Прозрачные статусы',
-    text: 'Вы, клиент и партнёр видите одну и ту же заявку: ожидание, в работе, завершено.',
+    text: 'По каждому клиенту видно, где он сейчас: ожидание, в работе, завершено.',
   },
 ];
 
-/** Стартовый экран: логотип, коротко о платформе и вход промоутера. У партнёров и админа свои входы */
+/** Стартовый экран: логотип, коротко о платформе и вход промоутера. У админа свой вход */
 export const WelcomePage = () => {
   const login = useAuthStore((s) => s.login);
   const navigate = useNavigate();
@@ -148,9 +148,6 @@ export const WelcomePage = () => {
               : 'Демо-режим: вне Telegram откроется выбранный профиль'}
           </p>
           <p className="mt-5 flex justify-center gap-5 text-xs">
-            <Link to="/partner/login" className="inline-flex items-center gap-1 py-1 font-semibold text-white/70 hover:text-cyan">
-              <Store className="h-3.5 w-3.5" /> Вход для партнёров
-            </Link>
             <Link to="/admin/login" className="inline-flex items-center gap-1 py-1 font-semibold text-white/70 hover:text-cyan">
               <ShieldCheck className="h-3.5 w-3.5" /> Администратор
             </Link>

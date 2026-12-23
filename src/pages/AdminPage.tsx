@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Logo } from '@/components/ui/Logo';
 import { OffersTab } from '@/components/admin/OffersTab';
+import { TagsTab } from '@/components/admin/TagsTab';
 import { BusinessBookingCard } from '@/components/bookings/BusinessBookingCard';
 import { ProofViewer } from '@/components/bookings/ProofViewer';
 import { TeamList } from '@/components/career/TeamList';
@@ -27,9 +28,9 @@ import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import type { Booking, Payout } from '@/types';
 
-type Tab = 'summary' | 'payouts' | 'review' | 'bookings' | 'offers' | 'people';
+type Tab = 'summary' | 'payouts' | 'review' | 'bookings' | 'offers' | 'tags' | 'people';
 
-/** Кабинет администратора платформы: видит все бизнесы, заявки, промоутеров и выплаты */
+/** Кабинет администратора платформы: офферы, метки, заявки, промоутеры и выплаты */
 export const AdminPage = () => {
   const { logout } = useAuthStore();
   const navigate = useNavigate();
@@ -42,6 +43,7 @@ export const AdminPage = () => {
     { value: 'review', label: 'Проверить', count: summary?.review },
     { value: 'bookings', label: 'Заявки' },
     { value: 'offers', label: 'Офферы' },
+    { value: 'tags', label: 'Метки' },
     { value: 'people', label: 'Промоутеры' },
   ];
 
@@ -51,7 +53,7 @@ export const AdminPage = () => {
       <header className="mb-4 flex items-center gap-3 pt-2">
         <div className="min-w-0 flex-1">
           <h1 className="text-[24px] font-extrabold leading-tight tracking-tight">Администратор</h1>
-          <p className="text-sm text-muted">Видит все кабинеты</p>
+          <p className="text-sm text-muted">Офферы, метки, промоутеры и выплаты</p>
         </div>
         <button
           onClick={async () => {
@@ -108,6 +110,7 @@ export const AdminPage = () => {
       {tab === 'payouts' && <PayoutsTab />}
       {(tab === 'review' || tab === 'bookings') && <BookingsTab key={tab} onlyReview={tab === 'review'} />}
       {tab === 'offers' && <OffersTab />}
+      {tab === 'tags' && <TagsTab />}
       {tab === 'people' && <PeopleTab />}
     </div>
   );
@@ -150,6 +153,9 @@ const PayoutsTab = () => {
           <p className="mt-0.5 text-[11px] text-muted">
             {p.number} · {formatDateTime(p.createdAt)}
           </p>
+          {p.hasFrozen && (p.status === 'requested' || p.status === 'processing') && (
+            <p className="mt-1.5 text-xs font-semibold text-warn">У промоутера есть замороженная метка. Проверьте её перед выплатой.</p>
+          )}
           {p.reason && <p className="mt-1.5 text-xs text-danger">Причина: {p.reason}</p>}
           {(p.status === 'requested' || p.status === 'processing') && (
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -228,6 +234,7 @@ const BookingsTab = ({ onlyReview }: { onlyReview: boolean }) => {
     <div className="space-y-3">
       {!onlyReview && (
         <>
+          <p className="px-1 text-xs text-muted">Пока мини-аппы партнёров не подключены, заявки имитируются, а статусы отмечаете вы.</p>
           <select
             value={offerId}
             onChange={(e) => setOfferId(e.target.value)}
@@ -264,6 +271,7 @@ const BookingsTab = ({ onlyReview }: { onlyReview: boolean }) => {
         <BusinessBookingCard key={b.id} b={b} busy={busy === b.id} onAct={act} onProof={setProof}>
           <p className="mt-2 text-[11px] text-muted">
             {b.offerTitle} · промоутер {b.promoterName}
+            {b.tagCode && <span className="block font-num">Метка {b.tagCode}</span>}
           </p>
           {needsReview(b) && (
             <div className="mt-3 rounded-2xl border border-warn/30 bg-warn/10 p-3">
@@ -341,6 +349,7 @@ const PromoterSheet = ({ id, onClose }: { id: string | null; onClose: () => void
             <Row label="Ранг" value={<RankBadge role={value.data.career.role} />} />
             <Row label="Заработано" value={formatMoney(value.data.balance.earned)} />
             <Row label="Доступно к выводу" value={formatMoney(value.data.balance.available)} />
+            {value.data.balance.frozen > 0 && <Row label="Заморожено" value={formatMoney(value.data.balance.frozen)} />}
             <Row label="Выплачено" value={formatMoney(value.data.balance.paid)} />
           </Card>
           <div>

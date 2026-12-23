@@ -3,7 +3,7 @@ import { invalidateDb } from '@/services/db';
 
 /**
  * Загружает данные и перечитывает их раз в несколько секунд,
- * чтобы статус заявки обновлялся сразу у клиента, промоутера и партнёра (даже в разных вкладках).
+ * чтобы статус заявки обновлялся сразу у промоутера и админа (даже в разных вкладках).
  */
 export const usePolled = <T,>(load: () => Promise<T>, deps: unknown[], intervalMs = 3000) => {
   const [value, setValue] = useState<T | null>(null);

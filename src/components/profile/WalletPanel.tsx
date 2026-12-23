@@ -87,6 +87,7 @@ export const WalletPanel = () => {
         <Row label="Заработано всего" value={formatMoney(balance.earned)} />
         <Row label="На удержании" hint="партнёр ещё может вернуть деньги клиенту" value={formatMoney(balance.pending)} />
         {balance.waiting > 0 && <Row label="Ждёт нормы команды" hint="начислим, если человек сделает норму продаж в этом месяце" value={formatMoney(balance.waiting)} />}
+        {balance.frozen > 0 && <Row label="Заморожено" hint="нарушение правил ссылок, подробности в «Моих ссылках»" value={formatMoney(balance.frozen)} />}
         <Row label="В заявках на вывод" value={formatMoney(balance.inPayout)} />
         <Row label="Выплачено" value={formatMoney(balance.paid)} />
       </Card>

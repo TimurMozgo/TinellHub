@@ -9,7 +9,7 @@ import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTourStore } from '@/store/tourStore';
 
-/** Уведомления, демо-данные и выход: плашка в профиле */
+/** Уведомления, демо-данные и выход: плашка в кабинете */
 export const SettingsPanel = () => {
   const logout = useAuthStore((s) => s.logout);
   const { data, updateSettings, resetData, clear } = useAppStore();

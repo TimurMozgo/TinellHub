@@ -31,6 +31,8 @@
   }
   .font-num {
     font-variant-numeric: tabular-nums;
+    /* иначе Inter рисует «x» между цифрами в коде метки как знак умножения */
+    font-feature-settings: 'calt' 0;
   }
 }
 

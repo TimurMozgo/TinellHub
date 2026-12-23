@@ -11,6 +11,7 @@ const filters: { value: TransactionStatus | 'all'; label: string }[] = [
   { value: 'available', label: 'Доступно' },
   { value: 'pending', label: 'Удержание' },
   { value: 'waiting', label: 'Ждёт нормы' },
+  { value: 'frozen', label: 'Заморожено' },
 ];
 
 export const TransactionList = ({ transactions, pageSize = 8 }: { transactions: Transaction[]; pageSize?: number }) => {

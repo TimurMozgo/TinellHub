@@ -1,6 +1,7 @@
 import type { OfferEdit, OfferRow } from '@/data/config';
 import { uid } from '@/lib/random';
 import type { Offer } from '@/types';
+import { appLinkError, normalizeLink } from './links';
 
 /** Форма нового оффера: значения полей как их ввёл админ */
 export interface OfferForm {
@@ -36,7 +37,7 @@ export const validateOffer = (f: OfferForm): OfferErrors => {
     description: f.description.trim().length < 10 ? 'Опишите оффер хотя бы одним предложением' : null,
     priceUah: !Number.isInteger(price) || price < MIN_PRICE ? `Укажите цену целым числом, от ${MIN_PRICE} грн` : null,
     commissionPercent: !(pct > 0 && pct <= 100) ? 'Укажите процент от 1 до 100' : pct < 1 ? 'Минимум 1%' : null,
-    link: f.link.trim() && !isHttpUrl(f.link) ? 'Ссылка должна начинаться с https://' : null,
+    link: appLinkError(f.link),
     imageUrl: f.imageUrl.trim() && !isImageSource(f.imageUrl.trim()) ? 'Ссылка на картинку должна начинаться с https://' : null,
   };
 };
@@ -62,7 +63,7 @@ export const makeOfferRow = (f: OfferForm, offers: Offer[], prev?: OfferRow): Of
   description: f.description.trim(),
   priceUah: parseNumber(f.priceUah),
   commissionPercent: parseNumber(f.commissionPercent),
-  link: f.link.trim(),
+  link: normalizeLink(f.link),
   imageUrl: f.imageUrl.trim(),
 });
 
@@ -89,7 +90,7 @@ export const editFromForm = (f: OfferForm, base: Offer, prev?: OfferEdit): Offer
       description: f.description.trim(),
       priceUah: parseNumber(f.priceUah),
       commissionPercent: parseNumber(f.commissionPercent),
-      link: f.link.trim(),
+      link: normalizeLink(f.link),
       imageUrl: f.imageUrl.trim(),
       isActive: prev?.isActive ?? base.isActive,
     },

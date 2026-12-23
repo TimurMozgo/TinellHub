@@ -4,15 +4,15 @@ import { roleIndex } from '@/data/ranks';
 import { randomToken } from '@/lib/crypto';
 import { uid } from '@/lib/random';
 import { normalizeCard, normalizeIban, validateCard, validateIban } from '@/lib/validation';
-import type { AccountKind, AppData, Booking, Offer, Payout, PayoutMethod, User, UserData, UserSettings } from '@/types';
-import { completeBooking, makeBookingNumber } from './bookings';
-import { prepaymentFor } from './calc';
+import type { AccountKind, AppData, Booking, Offer, Payout, PayoutMethod, SavedOffer, Tag, TagStatus, User, UserData, UserSettings } from '@/types';
+import { completeBooking } from './bookings';
 import { ApiError, delay, invalidateDb, readDb, readSession, replaceDb, writeDb, writeDbStrict, writeSession, type DbSchema } from './db';
 import { allSales, buildView, networkTransactions, promotersOf, replayOf, splitForBooking, type BookingSplit } from './ledger';
 import { buildDemoDb, emptyUserData, makeSavedOffer } from './seed';
 import { simulateActivity } from './simulation';
 import { diffFromBase, editFromForm, makeOfferRow, validateOffer, type OfferForm } from './offerForm';
-import { bookingAlerts, needsReview, restOf, surveyIsOpen, surveyQuestions } from './survey';
+import { bookingAlerts, needsReview } from './survey';
+import { issueTag, tagCounters, tagOf, type TagCounters } from './tags';
 
 /**
  * Сервисный слой с контрактом REST API.
@@ -26,9 +26,23 @@ const fresh = (): DbSchema => {
   return readDb();
 };
 
+/** База прошлой версии: выдаём метки уже сохранённым офферам и убираем кабинеты партнёров, их в хабе больше нет */
+export const migrateDb = (db: DbSchema): void => {
+  Object.entries(db.users).forEach(([id, u]) => {
+    if ((u.kind as string) === 'partner') delete db.users[id];
+  });
+  promotersOf(db).forEach((u) =>
+    db.data[u.id]?.savedOffers.forEach((s) => {
+      const offer = getOffer(s.offerId);
+      if (offer) issueTag(db, u.id, offer);
+    }),
+  );
+};
+
 /** Демо-база создаётся при первом запуске */
 export const ensureSeed = (): void => {
   if (!Object.keys(readDb().users).length) replaceDb(buildDemoDb());
+  else writeDb(migrateDb);
 };
 
 const makeReferralCode = (): string => {
@@ -45,13 +59,6 @@ const requireUser = (...kinds: AccountKind[]): User => {
   const user = s ? fresh().users[s.userId] : undefined;
   if (!user) throw new ApiError('Сессия истекла. Войдите снова');
   if (!kinds.includes(user.kind)) throw new ApiError('Нет доступа к этому разделу');
-  return user;
-};
-
-/** Заявку меняет только её партнёр или админ */
-const requireBusiness = (offerId: string): User => {
-  const user = requireUser('partner', 'admin');
-  if (user.kind === 'partner' && user.businessId !== offerId) throw new ApiError('Это заявка другого бизнеса');
   return user;
 };
 
@@ -96,11 +103,38 @@ const setPayout = (id: string, from: Payout['status'][], patch: Partial<Payout>)
   return next;
 };
 
+const setTag = (code: string, patch: (t: Tag) => Partial<Tag>): Tag => {
+  requireUser('admin');
+  let next: Tag | undefined;
+  writeDb((db) => {
+    const found = Object.entries(db.tags).find(([, t]) => t.code === code);
+    if (!found) throw new ApiError('Метка не найдена');
+    const [key, tag] = found;
+    next = { ...tag, ...patch(tag), updatedAt: new Date().toISOString() };
+    db.tags[key] = next;
+  });
+  return next!;
+};
+
 export interface PromoterRow {
   user: User;
   monthSales: number;
   teamSize: number;
   mentorName?: string;
+}
+
+export interface TagRow extends TagCounters {
+  tag: Tag;
+  userName: string;
+  offerTitle: string;
+  /** Комиссия промоутера по этой метке за всё время */
+  earned: number;
+}
+
+export interface TagPatch {
+  status: TagStatus;
+  frozen: boolean;
+  reason: string;
 }
 
 export interface AdminSummary {
@@ -158,11 +192,11 @@ export const api = {
       return buildView(readDb(), user.id).user;
     },
 
-    /** POST /api/auth/telegram/staff — вход партнёра или админа: Telegram должен быть заранее привязан к роли */
-    async loginStaff(kind: 'partner' | 'admin', tg: TelegramLogin): Promise<User> {
+    /** POST /api/auth/telegram/staff — вход админа: Telegram должен быть заранее привязан к роли */
+    async loginAdmin(tg: TelegramLogin): Promise<User> {
       await delay(500);
-      const user = Object.values(fresh().users).find((u) => u.telegramId === tg.user.id && u.kind === kind);
-      if (!user) throw new ApiError(kind === 'partner' ? 'Ваш Telegram не подключён как партнёр' : 'У этого Telegram нет прав администратора');
+      const user = Object.values(fresh().users).find((u) => u.telegramId === tg.user.id && u.kind === 'admin');
+      if (!user) throw new ApiError('У этого Telegram нет прав администратора');
       writeSession({ token: randomToken(), userId: user.id, createdAt: new Date().toISOString() });
       return user;
     },
@@ -215,7 +249,7 @@ export const api = {
     async sync(minHours = 0): Promise<{ user: User; data: AppData; newClicks: number; newBookings: Booking[] }> {
       await delay(minHours > 0 ? 700 : 150);
       const { user, data } = me();
-      const { data: next, newClicks, newBookings } = simulateActivity(user, data, readDb().bookings, minHours);
+      const { data: next, newClicks, newBookings } = simulateActivity(user, data, readDb().bookings, (id) => tagOf(readDb(), user.id, id), minHours);
       const db = writeDb((d) => {
         d.bookings.push(...newBookings);
         d.data[user.id] = next;
@@ -260,18 +294,10 @@ export const api = {
         demo.data[user.id] = { ...emptyUserData(), settings: data.settings };
       }
       demo.data[user.id].tourDone = data.tourDone;
-      // офферы, добавленные админом, и вход их партнёров сохраняем
-      const { offers, offerEdits, users } = readDb();
+      // офферы, добавленные админом, сохраняем
+      const { offers, offerEdits } = readDb();
       demo.offers = offers;
       demo.offerEdits = offerEdits;
-      Object.keys(offerEdits).forEach((id) => {
-        const p = demo.users[`partner_${id}`];
-        if (p) p.name = getOffer(id)?.title ?? p.name;
-      });
-      offers.forEach((o) => {
-        const p = users[`partner_${o.id}`];
-        if (p) demo.users[p.id] = p;
-      });
       replaceDb(demo);
     },
 
@@ -314,7 +340,8 @@ export const api = {
       if (!offer) throw new ApiError('Оффер не найден');
       if (!offer.isActive) throw new ApiError('Оффер приостановлен');
       if (data.savedOffers.some((s) => s.offerId === offerId)) return save(user.id, data);
-      return save(user.id, { ...data, savedOffers: [makeSavedOffer(user, offerId), ...data.savedOffers] });
+      writeDb((db) => void issueTag(db, user.id, offer));
+      return save(user.id, { ...data, savedOffers: [makeSavedOffer(offerId), ...data.savedOffers] });
     },
 
     /** DELETE /api/folder/:offerId */
@@ -324,10 +351,10 @@ export const api = {
     },
 
     /** POST /api/folder/restore — вернуть удалённый оффер вместе со статистикой (отмена удаления) */
-    async restore(saved: UserData['savedOffers'][number]): Promise<AppData> {
+    async restore({ offerId, savedAt, clicks, conversions, earned }: SavedOffer): Promise<AppData> {
       const { user, data } = me();
-      if (data.savedOffers.some((s) => s.offerId === saved.offerId)) return save(user.id, data);
-      return save(user.id, { ...data, savedOffers: [...data.savedOffers, saved].sort((a, b) => b.savedAt.localeCompare(a.savedAt)) });
+      if (data.savedOffers.some((s) => s.offerId === offerId)) return save(user.id, data);
+      return save(user.id, { ...data, savedOffers: [...data.savedOffers, { offerId, savedAt, clicks, conversions, earned }].sort((a, b) => b.savedAt.localeCompare(a.savedAt)) });
     },
   },
 
@@ -340,106 +367,23 @@ export const api = {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
 
-    /** GET /api/booking-link/:ref/:offerCode — данные для экрана записи клиента */
-    async context(ref: string, offerCode: string): Promise<{ offer: Offer; promoterName: string }> {
-      await delay(200);
-      fresh();
-      const offer = allOffers().find((o) => o.code.toLowerCase() === offerCode.toLowerCase());
-      if (!offer || !offer.isActive) throw new ApiError('Оффер не найден или приостановлен');
-      const promoter = promotersOf(fresh()).find((u) => u.referralCode === ref.toUpperCase());
-      if (!promoter) throw new ApiError('Ссылка недействительна');
-      return { offer, promoterName: promoter.name };
-    },
-
-    /** POST /api/bookings — клиент оставляет заявку и прикладывает скриншот предоплаты */
-    async create(p: {
-      ref: string;
-      offerCode: string;
-      /** Номер заявки друга, по чьей рекомендации пришёл клиент */
-      friendOf?: string;
-      clientName: string;
-      clientPhone: string;
-      visitAt: string;
-      comment?: string;
-      prepaymentProof: string;
-    }): Promise<Booking> {
-      await delay(400);
-      const { offer } = await api.bookings.context(p.ref, p.offerCode);
-      const db = fresh();
-      const promoter = promotersOf(db).find((u) => u.referralCode === p.ref.toUpperCase())!;
-      const booking: Booking = {
-        id: uid('bk_'),
-        number: makeBookingNumber(db.bookings),
-        offerId: offer.id,
-        offerTitle: offer.title,
-        promoterId: promoter.id,
-        promoterName: promoter.name,
-        clientName: p.clientName.trim(),
-        clientPhone: p.clientPhone.trim(),
-        comment: p.comment?.trim() || undefined,
-        visitAt: p.visitAt,
-        total: offer.price,
-        poolPercent: offer.commissionPercent,
-        prepayment: prepaymentFor(offer.price),
-        prepaymentProof: p.prepaymentProof,
-        status: 'waiting',
-        createdAt: new Date().toISOString(),
-        friendOf: db.bookings.find((b) => b.number === p.friendOf)?.number,
-      };
-      writeDb((d) => void d.bookings.push(booking));
-      return booking;
-    },
-
-    /** GET /api/bookings/:number — статус заявки для клиента и ссылка для друга */
-    async get(number: string): Promise<{ booking: Booking; ref: string }> {
-      const booking = findBooking(number);
-      return { booking, ref: readDb().users[booking.promoterId]?.referralCode ?? '' };
-    },
-
-    /** POST /api/bookings/:number/survey — ответ клиента на один вопрос. Ответ сохраняется сразу и не меняется */
-    async answer(number: string, questionId: string | null, value: boolean, demo = false): Promise<Booking> {
-      const b = findBooking(number);
-      if (!demo && !surveyIsOpen(b)) throw new ApiError('Опрос откроется после визита');
-      if (b.survey?.finished) throw new ApiError('Вы уже ответили на опрос');
-      const answers = { ...b.survey?.answers };
-      const last = surveyQuestions[surveyQuestions.length - 1]?.id;
-      // null — клиент пропустил последний вопрос
-      const id = questionId ?? last;
-      if (questionId) {
-        if (questionId in answers) throw new ApiError('Вы уже ответили на этот вопрос');
-        answers[questionId] = value;
-      }
-      return putBooking({
-        ...b,
-        survey: {
-          answers,
-          askedRest: b.survey?.askedRest ?? restOf(b),
-          answeredAt: new Date().toISOString(),
-          finished: answers.visited === false || id === last,
-        },
-      });
-    },
-
-    /** GET /api/partner/:offerId/bookings — заявки бизнеса: только своему партнёру или админу */
-    async forPartner(offerId: string): Promise<Booking[]> {
-      requireBusiness(offerId);
-      return readDb().bookings.filter((b) => b.offerId === offerId);
-    },
-
-    /** POST /api/partner/bookings/:id/prepayment — шаг 1: партнёр сверил поступление предоплаты */
+    /**
+     * POST /api/bookings/:id/prepayment — шаг 1: предоплата пришла.
+     * Оба шага на сервере вызовет мини-апп партнёра. Пока его нет, в демо их отмечает админ.
+     */
     async confirmPrepayment(id: string): Promise<Booking> {
       await delay(300);
+      requireUser('admin');
       const b = findBooking(id);
-      requireBusiness(b.offerId);
       if (b.status !== 'waiting') throw new ApiError('Предоплата по этой заявке уже подтверждена');
       return putBooking({ ...b, status: 'in_work', confirmedAt: new Date().toISOString() });
     },
 
-    /** POST /api/partner/bookings/:id/complete — шаг 2: клиент приехал и доплатил, продажа засчитывается */
+    /** POST /api/bookings/:id/complete — шаг 2: клиент приехал и доплатил, продажа засчитывается */
     async complete(id: string, finalAmount: number): Promise<Booking> {
       await delay(300);
+      requireUser('admin');
       const b = findBooking(id);
-      requireBusiness(b.offerId);
       if (b.status !== 'in_work') throw new ApiError('Сначала подтвердите предоплату');
       const sum = Math.round(finalAmount);
       if (!(sum > 0)) throw new ApiError('Укажите итоговую сумму');
@@ -495,10 +439,12 @@ export const api = {
       putBooking({ ...findBooking(id), reviewedAt: new Date().toISOString() });
     },
 
-    /** GET /api/admin/payouts */
-    async payouts(): Promise<Payout[]> {
+    /** GET /api/admin/payouts — hasFrozen: у промоутера есть замороженная метка, перед выплатой стоит проверить */
+    async payouts(): Promise<(Payout & { hasFrozen: boolean })[]> {
       requireUser('admin');
-      return [...readDb().payouts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const { payouts, tags } = readDb();
+      const frozen = new Set(Object.values(tags).filter((t) => t.frozen).map((t) => t.userId));
+      return payouts.map((p) => ({ ...p, hasFrozen: frozen.has(p.userId) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
     takePayout: async (id: string) => setPayout(id, ['requested'], { status: 'processing' }),
     markPaid: async (id: string) => setPayout(id, ['processing'], { status: 'paid' }),
@@ -507,7 +453,37 @@ export const api = {
       return setPayout(id, ['requested', 'processing'], { status: 'rejected', reason: reason.trim() });
     },
 
-    /** POST /api/admin/offers — новый оффер сразу попадает в каталог, а его партнёр получает вход */
+    /** GET /api/admin/tags — реестр меток: сначала те, где есть нарушения */
+    async tags(): Promise<TagRow[]> {
+      requireUser('admin');
+      const db = readDb();
+      const weight = (t: Tag) => (t.status === 'blocked' || t.frozen ? 2 : t.status === 'paused' || t.warnings ? 1 : 0);
+      return Object.values(db.tags)
+        .map((tag) => ({
+          tag,
+          userName: db.users[tag.userId]?.name ?? '',
+          offerTitle: getOffer(tag.offerId)?.title ?? tag.offerId,
+          earned: (db.data[tag.userId]?.transactions ?? []).filter((t) => t.offerId === tag.offerId).reduce((a, t) => a + t.amount, 0),
+          ...tagCounters(tag, db.data[tag.userId], db.bookings),
+        }))
+        .sort((a, b) => weight(b.tag) - weight(a.tag) || b.clicks - a.clicks);
+    },
+
+    /** PATCH /api/admin/tags/:code — статус метки и заморозка комиссий. Остальных меток это не касается */
+    async updateTag(code: string, patch: TagPatch): Promise<Tag> {
+      await delay(200);
+      if ((patch.status !== 'active' || patch.frozen) && patch.reason.trim().length < 3) throw new ApiError('Напишите причину, её увидит промоутер');
+      return setTag(code, () => ({ ...patch, reason: patch.reason.trim() || undefined }));
+    },
+
+    /** POST /api/admin/tags/:code/warnings — предупреждение, метка продолжает работать */
+    async warnTag(code: string, reason: string): Promise<Tag> {
+      await delay(200);
+      if (reason.trim().length < 3) throw new ApiError('Напишите причину, её увидит промоутер');
+      return setTag(code, (t) => ({ warnings: t.warnings + 1, reason: reason.trim() }));
+    },
+
+    /** POST /api/admin/offers — новый оффер сразу попадает в каталог */
     async saveOffer(form: OfferForm, id?: string): Promise<Offer> {
       await delay(300);
       requireUser('admin');
@@ -517,8 +493,6 @@ export const api = {
       if (base) {
         writeDbStrict((db) => {
           setEdit(db, base.id, editFromForm(form, base, db.offerEdits[base.id]));
-          const partner = db.users[`partner_${base.id}`];
-          if (partner) partner.name = form.title.trim();
         });
         return getOffer(base.id)!;
       }
@@ -527,11 +501,6 @@ export const api = {
       const row: OfferRow = makeOfferRow(form, allOffers(), prev);
       writeDbStrict((db) => {
         db.offers = prev ? db.offers.map((o) => (o.id === id ? row : o)) : [row, ...db.offers];
-        const partnerId = `partner_${row.id}`;
-        db.users[partnerId] = {
-          ...(db.users[partnerId] ?? { id: partnerId, kind: 'partner', role: 'promoter', totalEarnings: 0, referralCode: '', businessId: row.id, createdAt: new Date().toISOString() }),
-          name: row.title,
-        };
       });
       return getOffer(row.id)!;
     },
@@ -551,11 +520,7 @@ export const api = {
       requireUser('admin');
       const base = baseOffer(id);
       if (!base) throw new ApiError('Оффер не найден');
-      writeDb((db) => {
-        setEdit(db, id, undefined);
-        const partner = db.users[`partner_${id}`];
-        if (partner) partner.name = base.title;
-      });
+      writeDb((db) => setEdit(db, id, undefined));
     },
 
     /** GET /api/admin/promoters */

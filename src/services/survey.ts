@@ -1,5 +1,4 @@
 import { SURVEY } from '@/data/config';
-import { getOffer } from '@/data/offers';
 import { formatMoney } from '@/lib/format';
 import type { Booking } from '@/types';
 
@@ -9,11 +8,6 @@ export const surveyOpensAt = (b: Booking): number => new Date(b.visitAt).getTime
 
 /** Опрос приходит через несколько часов после времени записи, даже если партнёр ничего не отметил */
 export const surveyIsOpen = (b: Booking, now = Date.now()): boolean => now >= surveyOpensAt(b) || b.status === 'done';
-
-export const questionText = (text: string, b: Booking): string =>
-  text
-    .replace('{place}', getOffer(b.offerId)?.visitPhrase ?? `«${b.offerTitle}»`)
-    .replace('{amount}', formatMoney(b.survey?.askedRest ?? restOf(b)));
 
 /** События по заявкам для точки в меню: новая заявка и опрос, на который клиент ещё не ответил */
 export const bookingAlerts = (bookings: Booking[], now = Date.now()): string[] =>

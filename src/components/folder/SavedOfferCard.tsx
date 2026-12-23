@@ -1,26 +1,26 @@
-import { BarChart3, ExternalLink, Share2, Trash2 } from 'lucide-react';
+import { BarChart3, Share2, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { bookingPathFor, sellerPercent } from '@/services/calc';
-import { useAuthStore } from '@/store/authStore';
+import { sellerPercent } from '@/services/calc';
 import { formatDate, formatMoney, formatNumber, formatPercent } from '@/lib/format';
 import { shareLink } from '@/lib/telegram';
 import { toast } from '@/store/toastStore';
-import type { Offer, SavedOffer } from '@/types';
+import type { Offer, SavedOfferView } from '@/types';
 import { CategoryIcon } from '../ui/CategoryIcon';
 import { CommissionBadge } from '../ui/Badges';
-import { CopyField } from '../ui/CopyField';
+import { TagLink } from '../links/TagLink';
 
 interface Props {
   offer: Offer;
-  saved: SavedOffer;
+  saved: SavedOfferView;
   onRemove: () => void;
 }
 
 export const SavedOfferCard = ({ offer, saved, onRemove }: Props) => {
-  const refCode = useAuthStore((s) => s.user?.referralCode ?? '');
+  const link = saved.tag?.status === 'active' ? saved.link : null;
   const cr = saved.clicks ? (saved.conversions / saved.clicks) * 100 : 0;
   const onShare = async () => {
-    const ok = await shareLink(saved.personalRefLink, `${offer.title}: запись онлайн`);
+    if (!link) return;
+    const ok = await shareLink(link, `${offer.title}: запись онлайн`);
     if (!ok) toast.info('Поделиться недоступно', 'Скопируйте ссылку и отправьте её вручную');
   };
   return (
@@ -50,15 +50,9 @@ export const SavedOfferCard = ({ offer, saved, onRemove }: Props) => {
 
       <div className="mt-3 space-y-2.5">
         <div data-tour="ref-link">
-          <CopyField label="Ваша ссылка на мини-апку" value={saved.personalRefLink} />
+          <TagLink saved={saved} />
         </div>
-        <p className="text-[11px] leading-snug text-muted">Клиент, записавшийся по этой ссылке, закрепляется за вами. Промокод не нужен.</p>
-        <Link
-          to={bookingPathFor(refCode, offer)}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-2 text-xs font-bold text-cyan hover:border-cyan/40"
-        >
-          <ExternalLink className="h-3.5 w-3.5" /> Открыть как клиент (демо)
-        </Link>
+        <p className="text-[11px] leading-snug text-muted">Отправляйте ссылку только тем, кто вас знает или сам спросил. За спам метку отключат.</p>
       </div>
 
       <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2">
@@ -68,7 +62,7 @@ export const SavedOfferCard = ({ offer, saved, onRemove }: Props) => {
         >
           <BarChart3 className="h-4 w-4 text-cyan" /> Статистика
         </Link>
-        <button onClick={onShare} className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card2 text-cyan hover:border-cyan/40" aria-label="Поделиться">
+        <button onClick={onShare} disabled={!link} className="disabled:opacity-35 flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-card2 text-cyan hover:border-cyan/40" aria-label="Поделиться">
           <Share2 className="h-4 w-4" />
         </button>
         <button onClick={onRemove} className="flex h-10 w-10 items-center justify-center rounded-xl border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20" aria-label="Убрать из сохранённых">

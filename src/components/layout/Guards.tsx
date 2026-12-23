@@ -12,8 +12,8 @@ const Splash = () => (
   </div>
 );
 
-const HOME: Record<AccountKind, string> = { promoter: '/offers', partner: '/partner', admin: '/admin' };
-const LOGIN: Record<AccountKind, string> = { promoter: '/login', partner: '/partner/login', admin: '/admin/login' };
+const HOME: Record<AccountKind, string> = { promoter: '/offers', admin: '/admin' };
+const LOGIN: Record<AccountKind, string> = { promoter: '/login', admin: '/admin/login' };
 
 /** Пускает только свою роль: остальных отправляет в их собственный кабинет или на вход */
 export const RoleRoute = ({ kind, children }: { kind: AccountKind; children: ReactNode }) => {

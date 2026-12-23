@@ -5,7 +5,7 @@ import type { Booking } from '@/types';
 import { formatMoney } from './format';
 import { haptic } from './telegram';
 
-/** Два шага заявки: предоплата получена → клиент приехал. Общие для партнёра и админа */
+/** Два шага заявки: предоплата получена → клиент приехал. В демо их отмечает админ */
 export const useBookingActions = (refresh: () => Promise<void>) => {
   const [busy, setBusy] = useState<string | null>(null);
   const act = async (b: Booking, kind: 'prepay' | 'complete', amount?: number) => {
@@ -13,7 +13,7 @@ export const useBookingActions = (refresh: () => Promise<void>) => {
     try {
       if (kind === 'prepay') {
         await api.bookings.confirmPrepayment(b.id);
-        toast.success(`${b.number}: предоплата получена`, 'Статус «В работе» у клиента и промоутера');
+        toast.success(`${b.number}: предоплата получена`, 'Статус «В работе» у промоутера');
       } else {
         const done = await api.bookings.complete(b.id, amount ?? b.total);
         toast.success(`${b.number}: заявка завершена`, `Промоутеру начислено ${formatMoney(done.commission ?? 0)}`);

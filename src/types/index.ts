@@ -2,7 +2,7 @@
 export type Role = 'promoter' | 'consultant' | 'leader' | 'manager';
 
 /** Тип аккаунта: у каждого свой вход и свои права */
-export type AccountKind = 'promoter' | 'partner' | 'admin';
+export type AccountKind = 'promoter' | 'admin';
 
 export interface User {
   id: string;
@@ -12,8 +12,6 @@ export interface User {
   totalEarnings: number;
   referralCode: string;
   mentorId?: string;
-  /** Для партнёра: его бизнес (id оффера) */
-  businessId?: string;
   telegramId?: number;
   telegramUsername?: string;
   createdAt: string;
@@ -47,14 +45,14 @@ export interface Offer {
   edited?: boolean;
   /** Стоимость услуги в валюте приложения (priceUah в data.js) */
   price: number;
-  /** Ссылка на мини-лендинг оффера; если нет — мини-апка TinellHub */
+  /** Ссылка на мини-апп партнёра: t.me/бот/app или сайт. К ней добавляется метка промоутера */
   link?: string;
   description: string;
   terms: string;
   isActive: boolean;
   /** Триггер выплаты: оплаченная покупка или подтверждённая заявка */
   payoutType: PayoutType;
-  /** Короткий код оффера: часть персональной ссылки промоутера */
+  /** Короткий код оффера: начало метки промоутера */
   code: string;
   /** Город / география */
   geo: string;
@@ -65,17 +63,43 @@ export interface Offer {
 export interface SavedOffer {
   offerId: string;
   savedAt: string;
-  personalRefLink: string;
   clicks: number;
   conversions: number;
   earned: number;
 }
 
+export type TagStatus = 'active' | 'paused' | 'blocked';
+
+/** Личная метка: уникальный код пары «промоутер + оффер» */
+export interface Tag {
+  /** Значение startapp в ссылке */
+  code: string;
+  userId: string;
+  offerId: string;
+  /** paused — приём остановлен до проверки, blocked — метка отключена за нарушение */
+  status: TagStatus;
+  /** Комиссии по метке нельзя вывести, пока админ не снимет заморозку */
+  frozen: boolean;
+  warnings: number;
+  /** Причина, её видит промоутер */
+  reason?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+/** Сохранённый оффер на экране: вместе с меткой и готовой ссылкой */
+export interface SavedOfferView extends SavedOffer {
+  tag?: Tag;
+  /** null — партнёр ещё не подключил мини-апп */
+  link: string | null;
+}
+
 /**
  * pending — идёт срок удержания, available — можно вывести,
- * waiting — доход с команды ждёт, пока человек сделает 3 продажи за месяц.
+ * waiting — доход с команды ждёт, пока человек сделает 3 продажи за месяц,
+ * frozen — метка нарушила правила, админ заморозил комиссии.
  */
-export type TransactionStatus = 'pending' | 'available' | 'waiting';
+export type TransactionStatus = 'pending' | 'available' | 'waiting' | 'frozen';
 
 export interface Transaction {
   id: string;
@@ -97,7 +121,7 @@ export interface Transaction {
 }
 
 /**
- * Статус заявки, общий для клиента, промоутера и партнёра:
+ * Статус заявки. Приходит из мини-аппа партнёра, пока сервера нет — имитируется:
  * waiting — ждём подтверждения предоплаты, in_work — предоплата получена, done — клиент приехал и доплатил.
  */
 export type BookingStatus = 'waiting' | 'in_work' | 'done';
@@ -111,6 +135,8 @@ export interface Booking {
   /** Промоутер, по чьей ссылке пришёл клиент */
   promoterId: string;
   promoterName: string;
+  /** Метка, по которой пришёл клиент */
+  tagCode?: string;
   clientName: string;
   clientPhone: string;
   comment?: string;
@@ -210,6 +236,8 @@ export interface Balance {
   earned: number;
   pending: number;
   waiting: number;
+  /** Заморожено за нарушение правил */
+  frozen: number;
   /** Можно вывести сейчас */
   available: number;
   inPayout: number;
@@ -242,6 +270,7 @@ export interface UserData {
 
 /** Данные экрана промоутера: сохранённое плюс рассчитанное (команда, ранг, баланс) */
 export interface AppData extends UserData {
+  savedOffers: SavedOfferView[];
   team: TeamMember[];
   career: CareerStatus;
   balance: Balance;

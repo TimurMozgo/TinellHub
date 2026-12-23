@@ -1,5 +1,5 @@
 import type { OfferEdit, OfferRow } from '@/data/config';
-import type { Booking, Payout, Session, User, UserData } from '@/types';
+import type { Booking, Payout, Session, Tag, User, UserData } from '@/types';
 
 /**
  * Мок-база данных поверх localStorage: таблицы users, data, bookings, payouts.
@@ -9,20 +9,22 @@ export interface DbSchema {
   version: 3;
   users: Record<string, User>;
   data: Record<string, UserData>;
-  /** Заявки клиентов — общая таблица для клиента, промоутера, партнёра и админа */
+  /** Заявки клиентов: их видят промоутер и админ */
   bookings: Booking[];
   payouts: Payout[];
   /** Офферы, добавленные админом через форму */
   offers: OfferRow[];
   /** Правки офферов из data.js: только изменённые поля, ключ — id оффера */
   offerEdits: Record<string, OfferEdit>;
+  /** Личные метки, ключ — «промоутер:оффер» */
+  tags: Record<string, Tag>;
 }
 
 // v3: роли, 4 ранга, выплаты и опрос — демо-данные прошлых версий не подхватываем
 const KEY = 'tinel-hub-db-v3';
 const SESSION_KEY = 'tinel-hub-session-v3';
 
-const empty = (): DbSchema => ({ version: 3, users: {}, data: {}, bookings: [], payouts: [], offers: [], offerEdits: {} });
+const empty = (): DbSchema => ({ version: 3, users: {}, data: {}, bookings: [], payouts: [], offers: [], offerEdits: {}, tags: {} });
 
 let cache: DbSchema | null = null;
 let storageBroken = false;
@@ -32,14 +34,14 @@ export const readDb = (): DbSchema => {
   try {
     const raw = localStorage.getItem(KEY);
     const parsed = raw ? (JSON.parse(raw) as DbSchema) : null;
-    cache = parsed && parsed.version === 3 ? { ...parsed, offers: parsed.offers ?? [], offerEdits: parsed.offerEdits ?? {} } : empty();
+    cache = parsed && parsed.version === 3 ? { ...parsed, offers: parsed.offers ?? [], offerEdits: parsed.offerEdits ?? {}, tags: parsed.tags ?? {} } : empty();
   } catch {
     cache = empty();
   }
   return cache;
 };
 
-/** Если база изменилась в другой вкладке (например, кабинет партнёра открыт отдельно), перечитываем её */
+/** Если база изменилась в другой вкладке (например, админ открыт отдельно), перечитываем её */
 export const invalidateDb = (): void => {
   if (!storageBroken) cache = null;
 };
@@ -76,7 +78,7 @@ export const writeDbStrict = (mutator: (db: DbSchema) => void): void => {
 };
 
 /**
- * Сессия своя у каждой вкладки: можно открыть промоутера, партнёра и админа рядом.
+ * Сессия своя у каждой вкладки: можно открыть промоутера и админа рядом.
  * Новая вкладка начинает с последнего входа.
  */
 export const readSession = (): Session | null => {

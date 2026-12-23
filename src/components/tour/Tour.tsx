@@ -135,19 +135,19 @@ const TourView = () => {
         <defs>
           <mask id="tour-holes">
             <rect width="100%" height="100%" fill="white" />
-            {[target, nav].map((b, i) => b && <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={i ? 14 : 26} fill="black" />)}
+            {[target, nav].map((b, i) => b && <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={i ? b.h / 2 : 26} fill="black" />)}
           </mask>
         </defs>
         <rect width="100%" height="100%" fill="rgba(4,6,11,0.82)" mask="url(#tour-holes)" />
-        {[target, nav].map((b, i) => b && <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={i ? 14 : 26} fill="none" stroke="#00F0FF" strokeWidth={i ? 1.5 : 2.5} />)}
+        {[target, nav].map((b, i) => b && <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={i ? b.h / 2 : 26} fill="none" stroke="#00F0FF" strokeWidth={i ? 1.5 : 2.5} />)}
       </svg>
 
-      <div className="absolute inset-x-0 bottom-[calc(70px+env(safe-area-inset-bottom))] mx-auto max-w-[430px] px-3">
+      <div className="absolute inset-x-0 bottom-[calc(88px+env(safe-area-inset-bottom))] mx-auto max-w-[430px] px-3">
         <div ref={panelRef} className="overflow-hidden rounded-3xl border border-cyan/40 bg-card shadow-glow">
           {asking ? (
             <div className="p-4">
               <p className="text-base font-bold">Действительно ли вы хотите закончить обучение?</p>
-              <p className="mt-1.5 text-[13px] text-muted">Посмотреть его заново можно в настройках профиля.</p>
+              <p className="mt-1.5 text-[13px] text-muted">Посмотреть его заново можно в настройках личного кабинета.</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <button className={cn(button, red)} onClick={finish}>
                   Закрыть

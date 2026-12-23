@@ -37,26 +37,6 @@ export const matchesBookingQuery = (b: Booking, query: string): boolean => {
 
 export const isToday = (iso: string, now = new Date()): boolean => toYmd(new Date(iso)) === toYmd(now);
 
-export type PartnerTab = 'waiting' | 'in_work' | 'today' | 'done';
-
-export const filterPartnerTab = (list: Booking[], tab: PartnerTab): Booking[] => {
-  const byVisit = (a: Booking, b: Booking) => a.visitAt.localeCompare(b.visitAt);
-  switch (tab) {
-    case 'waiting':
-      return list.filter((b) => b.status === 'waiting').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    case 'in_work':
-      return list.filter((b) => b.status === 'in_work').sort(byVisit);
-    case 'today':
-      return list
-        .filter((b) => b.status !== 'done' && isToday(b.visitAt))
-        .sort(byVisit);
-    case 'done':
-      return list
-        .filter((b) => b.status === 'done')
-        .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
-  }
-};
-
 /**
  * Шаг 2 партнёра: клиент приехал и доплатил. Заявка завершается, продажа попадает в журнал,
  * от него пересчитываются статистика, ранги и доход команды.
