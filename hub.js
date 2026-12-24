@@ -23,7 +23,7 @@ const window = globalThis;
  *   id           уникальный id латиницей (не меняйте у существующих офферов — по нему хранится статистика)
  *   title        название
  *   visitPhrase  фраза для опроса клиента: «Вы были у нас …?»
- *   category     Активный отдых | Красота | Авто | Спорт | Здоровье | Образование | Мероприятия | Другое
+ *   category     Активный отдых | Красота | Авто | Спорт | Здоровье | Образование | Мероприятия | Другое или любая своя
  *   description  описание для промоутера и клиента
  *   terms        условия выплаты
  *   priceUah     стоимость услуги в гривнах (от неё считаются предоплата и комиссия)
@@ -281,13 +281,12 @@ var SHARES = (raw.commissionGrid?.shares ?? []).map((s) => ({
 var TOTAL_WEIGHT = SHARES.reduce((a, s) => a + s.weight, 0);
 var DEFAULT_POOL = 15;
 var sharePercent = (id, poolPercent) => TOTAL_WEIGHT ? Math.round((SHARES.find((s) => s.id === id)?.weight ?? 0) / TOTAL_WEIGHT * poolPercent * 100) / 100 : 0;
-var CATEGORY_LIST = ["Активный отдых", "Красота", "Авто", "Спорт", "Здоровье", "Образование", "Мероприятия", "Другое"];
 var offerFromRow = (r) => {
   const id = str(r.id);
   return {
     id,
     title: str(r.title, id),
-    category: CATEGORY_LIST.includes(str(r.category)) ? str(r.category) : "Другое",
+    category: str(r.category, "Другое") || "Другое",
     description: str(r.description),
     terms: str(r.terms),
     price: toNum(r.priceUah),
@@ -738,6 +737,7 @@ var splitForBooking = (db, r, b) => {
 
 // src/services/offerForm.ts
 var MIN_PRICE = 100;
+var MAX_CATEGORY = 30;
 var parseNumber = (v) => v.trim() ? Number(v.replace(/\s/g, "").replace(",", ".")) : NaN;
 var isHttpUrl = (v) => {
   try {
@@ -752,6 +752,7 @@ var validateOffer = (f) => {
   const pct = parseNumber(f.commissionPercent);
   return {
     title: f.title.trim().length < 2 ? "Укажите название" : null,
+    category: f.category.trim().length > MAX_CATEGORY ? `Не длиннее ${MAX_CATEGORY} символов` : null,
     description: f.description.trim().length < 10 ? "Опишите оффер хотя бы одним предложением" : null,
     priceUah: !Number.isInteger(price) || price < MIN_PRICE ? `Укажите цену целым числом, от ${MIN_PRICE} грн` : null,
     commissionPercent: !(pct > 0 && pct <= 100) ? "Укажите процент от 1 до 100" : pct < 1 ? "Минимум 1%" : null,
@@ -773,8 +774,9 @@ var makeOfferRow = (f, offers, prev) => ({
   holdDays: 3,
   payoutType: "sale",
   isActive: true,
-  ...prev ?? { category: "Другое", id: uid("offer_"), code: makeCode(offers) },
+  ...prev ?? { id: uid("offer_"), code: makeCode(offers) },
   title: f.title.trim(),
+  category: f.category.trim() || prev?.category || "Другое",
   description: f.description.trim(),
   priceUah: parseNumber(f.priceUah),
   commissionPercent: parseNumber(f.commissionPercent),
@@ -1308,6 +1310,7 @@ var methods = {
     const f = obj(input);
     const form = {
       title: str2(f.title, 60),
+      category: str2(f.category ?? "", 60),
       description: str2(f.description, 400),
       priceUah: str2(f.priceUah, 20),
       commissionPercent: str2(f.commissionPercent, 20),
@@ -1329,7 +1332,7 @@ var methods = {
     if (!prev) throw new ApiError("Оффер не найден");
     const o = makeOfferRow(form, [], toOfferRow(prev));
     const [row] = await ctx.sql`
-      update public.offers set title = ${o.title}, description = ${o.description}, price_uah = ${o.priceUah}, commission_percent = ${o.commissionPercent},
+      update public.offers set title = ${o.title}, category = ${o.category}, description = ${o.description}, price_uah = ${o.priceUah}, commission_percent = ${o.commissionPercent},
         link = ${o.link}, image_url = ${o.imageUrl}, updated_at = now() where id = ${prev.id} returning *`;
     return toOfferRow(row);
   },
