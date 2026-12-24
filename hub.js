@@ -1180,6 +1180,8 @@ var methods = {
     if (!await isAdmin(ctx, tg.id)) throw new HttpError(403, `Ваш Telegram ID ${tg.id}, прав админа нет`);
     return { token: await signSession({ kind: "admin", telegramId: tg.id }, env.botToken), user: adminUser(tg) };
   },
+  /** Только для кнопки на стартовом экране. Сами права проверяет requireAdmin в каждом методе админки */
+  "auth.isAdmin": async (ctx, initData) => isAdmin(ctx, (await verifyInitData(initData, ctx.env.botToken)).id),
   "auth.inviter": async ({ sql: sql2, env }, initData, ref) => {
     await verifyInitData(initData, env.botToken);
     const code = str2(ref, 40);
