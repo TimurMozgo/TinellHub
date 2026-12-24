@@ -277,3 +277,19 @@ test('русские листы: сходятся с хабом и закрыт�
   const [row] = await sql`select * from "Хаб"."Промоутеры" where "Telegram ID" = 80`;
   assert.deepEqual([Number(row['Комиссия за свои продажи, грн']), Number(row['Из неё на удержании, грн']), Number(row['Выплачено, грн'])], [balance.earned, balance.pending, balance.paid]);
 });
+
+test('удаление оффера: без заявок — вместе с метками, с заявками — отказ', async () => {
+  const { token } = await login(97);
+  const extra = await call(admin, 'admin.saveOffer', { ...form, title: 'Лишний' });
+  const k = await call(admin, 'admin.issueOfferKey', extra.id);
+  const code = (await call(token, 'folder.save', extra.id)).savedOffers.find((s: any) => s.offerId === extra.id).tag.code;
+  await partner(k, { type: 'open', code });
+  await fails(call(token, 'admin.deleteOffer', extra.id), 403);
+  await call(admin, 'admin.deleteOffer', extra.id);
+  assert.ok(!(await call(token, 'offers.list')).some((o: any) => o.id === extra.id));
+  assert.equal((await call(token, 'me.load')).data.savedOffers.length, 0);
+  assert.equal((await partner(k, { type: 'open', code })).status, 401);
+  const before = await call(admin, 'admin.summary');
+  await fails(call(admin, 'admin.deleteOffer', offer.id), 409);
+  assert.deepEqual(await call(admin, 'admin.summary'), before);
+});

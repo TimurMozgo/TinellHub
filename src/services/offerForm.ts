@@ -18,6 +18,7 @@ export interface OfferForm {
 export type OfferErrors = Partial<Record<keyof OfferForm, string | null>>;
 
 const MIN_PRICE = 100;
+export const OFFER_IN_USE = 'По этому офферу есть заявки. Удалить его нельзя: пропадут продажи и деньги промоутеров. Снимите его с каталога';
 export const MAX_CATEGORY = 30;
 
 /** «красота » и «Красота» — одна категория: берём то написание, которое уже есть */

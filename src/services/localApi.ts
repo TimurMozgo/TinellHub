@@ -7,7 +7,7 @@ import type { AccountKind, AppData, Booking, Offer, Payout, SavedOffer, Tag, Use
 import { completeBooking } from './bookings';
 import { ApiError, delay, invalidateDb, readDb, readSession, writeDb, writeDbStrict, writeSession, type DbSchema } from './db';
 import { buildView, findInviter, type BookingSplit } from './ledger';
-import { diffFromBase, editFromForm, makeOfferRow, validateOffer, type OfferForm } from './offerForm';
+import { diffFromBase, editFromForm, makeOfferRow, OFFER_IN_USE, validateOffer, type OfferForm } from './offerForm';
 import { checkPayout, type PayoutRequest } from './payout';
 import { profileFrom } from './profile';
 import { bookingAlerts } from './survey';
@@ -391,6 +391,21 @@ export const localApi = {
       writeDb((db) => {
         if (base) return setEdit(db, id, diffFromBase({ ...db.offerEdits[id], isActive }, base));
         db.offers = db.offers.map((o) => (o.id === id ? { ...o, isActive } : o));
+      });
+    },
+
+    /** DELETE /api/admin/offers/:id — насовсем, вместе с метками. Оффер с заявками удалить нельзя */
+    async deleteOffer(id: string): Promise<void> {
+      requireUser('admin');
+      if (baseOffer(id)) throw new ApiError('Этот оффер записан в data.js, удалите его там');
+      if (fresh().bookings.some((b) => b.offerId === id)) throw new ApiError(OFFER_IN_USE);
+      writeDb((db) => {
+        db.offers = db.offers.filter((o) => o.id !== id);
+        db.tags = Object.fromEntries(Object.entries(db.tags).filter(([, t]) => t.offerId !== id));
+        Object.values(db.data).forEach((d) => {
+          d.savedOffers = d.savedOffers.filter((s) => s.offerId !== id);
+          d.dailyStats = d.dailyStats.filter((s) => s.offerId !== id);
+        });
       });
     },
 

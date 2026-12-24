@@ -54,6 +54,12 @@ test('первый оффер: админ добавил, он записан в
   // повторный вход не создаёт второй аккаунт
   assert.equal(Object.keys(readDb().users).length, 2);
   assert.equal((await api.admin.promoters()).length, 1);
+  await api.admin.deleteOffer(saved.id);
+  assert.ok(!(await api.offers.list()).some((o) => o.id === saved.id));
+  await api.auth.loginBrowser('promoter');
+  assert.equal((await api.me.load()).data.savedOffers.length, 0);
+  await assert.rejects(api.admin.deleteOffer(saved.id));
+  await api.auth.loginBrowser('admin');
 });
 
 test('имя и фото: приходят из Telegram, обновляются при открытии, вручную не меняются', async () => {

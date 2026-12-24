@@ -2,7 +2,7 @@ import type { Sql, TransactionSql } from 'postgres';
 import type { TelegramUser } from '@/lib/telegram';
 import { ApiError } from '@/services/db';
 import { buildView, findInviter } from '@/services/ledger';
-import { makeOfferRow, validateOffer, type OfferForm } from '@/services/offerForm';
+import { makeOfferRow, OFFER_IN_USE, validateOffer, type OfferForm } from '@/services/offerForm';
 import { checkPayout } from '@/services/payout';
 import { profileFrom } from '@/services/profile';
 import { bookingAlerts } from '@/services/survey';
@@ -307,6 +307,20 @@ export const methods: Record<string, Method> = {
   'admin.setOfferActive': async (ctx, id, isActive) => {
     await requireAdmin(ctx);
     await ctx.sql`update public.offers set is_active = ${isActive === true}, updated_at = now() where id = ${str(id)}`;
+  },
+  /** Насовсем удаляется только оффер без заявок: на них держатся комиссии, ранги и выплаты */
+  'admin.deleteOffer': async (ctx, id) => {
+    await requireAdmin(ctx);
+    await ctx.sql.begin(async (tx) => {
+      // блокировка не даёт новой заявке появиться между проверкой и удалением
+      const [offer] = await tx`select id from public.offers where id = ${str(id)} for update`;
+      if (!offer) throw new ApiError('Оффер не найден');
+      const [used] = await tx`select 1 from public.bookings where offer_id = ${offer.id} limit 1`;
+      if (used) throw new HttpError(409, OFFER_IN_USE);
+      await tx`delete from public.events where offer_id = ${offer.id}`;
+      await tx`delete from public.tags where offer_id = ${offer.id}`;
+      await tx`delete from public.offers where id = ${offer.id}`;
+    });
   },
   'admin.issueOfferKey': async (ctx, offerId) => {
     await requireAdmin(ctx);

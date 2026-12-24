@@ -1,4 +1,4 @@
-import { Banknote, ImagePlus, KeyRound, LayoutGrid, Link2, Pencil, Percent, Plus, Tag } from 'lucide-react';
+import { Banknote, ImagePlus, KeyRound, LayoutGrid, Link2, Pencil, Percent, Plus, Tag, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { OfferImage } from '@/components/offers/OfferImage';
 import { SplitTable } from '@/components/offers/SplitTable';
@@ -39,6 +39,7 @@ export const OffersTab = () => {
   const [editing, setEditing] = useState<Offer | 'new' | null>(null);
 
   const [keyFor, setKeyFor] = useState<Offer | null>(null);
+  const [deleting, setDeleting] = useState<Offer | null>(null);
 
   const toggle = async (o: Offer) => {
     try {
@@ -92,6 +93,11 @@ export const OffersTab = () => {
                 <KeyRound className="h-3.5 w-3.5" /> Подключить мини-апп партнёра
               </button>
             )}
+            {o.custom && (
+              <button type="button" onClick={() => setDeleting(o)} className="mt-1 flex w-full items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-danger">
+                <Trash2 className="h-3.5 w-3.5" /> Удалить
+              </button>
+            )}
             {o.edited && (
               <button type="button" onClick={() => restore(o)} className="mt-2 w-full py-1.5 text-xs font-semibold text-muted">
                 Вернуть исходные условия
@@ -116,6 +122,69 @@ export const OffersTab = () => {
       <BottomSheet open={!!keyFor} onClose={() => setKeyFor(null)} title={keyFor?.title ?? ''}>
         {keyFor && <PartnerKey key={keyFor.id} offer={keyFor} />}
       </BottomSheet>
+      <BottomSheet open={!!deleting} onClose={() => setDeleting(null)} title="Удалить оффер?">
+        {deleting && (
+          <DeleteOffer
+            key={deleting.id}
+            offer={deleting}
+            onHide={async () => {
+              await toggle(deleting);
+              setDeleting(null);
+            }}
+            onDone={async () => {
+              setDeleting(null);
+              await refresh();
+            }}
+            onCancel={() => setDeleting(null)}
+          />
+        )}
+      </BottomSheet>
+    </div>
+  );
+};
+
+/** Подтверждение удаления. Если по офферу были заявки, сервер откажет, и вместо удаления предлагаем снять его с каталога */
+const DeleteOffer = ({ offer, onHide, onDone, onCancel }: { offer: Offer; onHide: () => Promise<void>; onDone: () => Promise<void>; onCancel: () => void }) => {
+  const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch (e) {
+      setRefusal((e as Error).message);
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    await api.admin.deleteOffer(offer.id);
+    toast.success('Оффер удалён', offer.title);
+    await onDone();
+  };
+  return (
+    <div className="space-y-4">
+      <p className="font-bold">{offer.title}</p>
+      {refusal ? (
+        <p className="text-sm text-warn">{refusal}</p>
+      ) : (
+        <p className="text-sm text-muted">Оффер исчезнет из каталога и у всех промоутеров, их ссылки на него и счётчики переходов удалятся. Вернуть его будет нельзя.</p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" disabled={busy} onClick={onCancel}>
+          {refusal ? 'Закрыть' : 'Отмена'}
+        </Button>
+        {!refusal ? (
+          <Button variant="danger" loading={busy} onClick={() => run(remove)}>
+            Удалить
+          </Button>
+        ) : (
+          offer.isActive && (
+            <Button loading={busy} className="px-2 text-sm" onClick={() => run(onHide)}>
+              Снять с каталога
+            </Button>
+          )
+        )}
+      </div>
     </div>
   );
 };
