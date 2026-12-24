@@ -100,7 +100,7 @@ window.TINEL_DATA = {
 
   // Сервер: url проекта Supabase вида 'https://xxxx.supabase.co'. Это не секрет. Ключи и токен бота сюда не вставляйте.
   // Если меняете здесь комиссии, ранги, вывод или опрос, обновите и функцию hub: сервер считает по своей копии файла
-  server: { url: '' },
+  server: { url: 'https://wkhomjkcorzbylvasyqd.supabase.co' },
 
   // Правила ссылок: их видят промоутеры в «Моих ссылках» и в «Карьере»
   linkRules: {
@@ -1109,9 +1109,10 @@ var promoterOf = async ({ sql: sql2, env, token }) => {
   if (!row) throw sessionError("Сессия истекла. Войдите снова");
   return toUser(row);
 };
-var requireAdmin = async ({ env, token }) => {
-  const s = await readSessionToken(token, env.botToken);
-  if (s.kind !== "admin" || !env.adminIds.includes(s.telegramId)) throw new HttpError(403, "Нет доступа к этому разделу");
+var isAdmin = async ({ sql: sql2, env }, telegramId) => env.adminIds.includes(telegramId) || (await sql2`select 1 from public.admins where telegram_id = ${telegramId}`).length > 0;
+var requireAdmin = async (ctx) => {
+  const s = await readSessionToken(ctx.token, ctx.env.botToken);
+  if (s.kind !== "admin" || !await isAdmin(ctx, s.telegramId)) throw new HttpError(403, "Нет доступа к этому разделу");
 };
 var adminUser = (tg) => ({
   id: `admin_${tg.id}`,
@@ -1171,9 +1172,10 @@ var methods = {
     }
     return { token: await signSession({ kind: "promoter", telegramId: tg.id }, env.botToken), user: (await viewOf(ctx, id)).user };
   },
-  "auth.loginAdmin": async ({ env }, initData) => {
+  "auth.loginAdmin": async (ctx, initData) => {
+    const { env } = ctx;
     const tg = await verifyInitData(initData, env.botToken);
-    if (!env.adminIds.includes(tg.id)) throw new HttpError(403, `Ваш Telegram ID ${tg.id}, прав админа нет`);
+    if (!await isAdmin(ctx, tg.id)) throw new HttpError(403, `Ваш Telegram ID ${tg.id}, прав админа нет`);
     return { token: await signSession({ kind: "admin", telegramId: tg.id }, env.botToken), user: adminUser(tg) };
   },
   "auth.inviter": async ({ sql: sql2, env }, initData, ref) => {
@@ -1185,7 +1187,7 @@ var methods = {
     const tg = await verifyInitData(initData, ctx.env.botToken);
     const s = await readSessionToken(ctx.token, ctx.env.botToken);
     if (s.telegramId !== tg.id) return null;
-    if (s.kind === "admin") return ctx.env.adminIds.includes(tg.id) ? adminUser(tg) : null;
+    if (s.kind === "admin") return await isAdmin(ctx, tg.id) ? adminUser(tg) : null;
     const id = await updateProfile(ctx.sql, tg);
     return id ? (await viewOf(ctx, id)).user : null;
   },
