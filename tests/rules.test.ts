@@ -6,7 +6,7 @@ import { configError, editedOffer } from '@/data/config';
 import { baseOffer } from '@/data/offers';
 import { careerStatus, monthOf, replayCareer, uplineOf, type Person, type Sale } from '@/services/career';
 import { FULL, splitSale } from '@/services/commission';
-import { diffFromBase, editFromForm, makeOfferRow, validateOffer } from '@/services/offerForm';
+import { matchCategory, diffFromBase, editFromForm, makeOfferRow, validateOffer } from '@/services/offerForm';
 import { allSales, balanceOf, buildView, promotersOf, replayOf, splitForBooking } from '@/services/ledger';
 import { api } from '@/services/api';
 import { dropOldDemoDb, readDb } from '@/services/db';
@@ -33,7 +33,7 @@ test('чистый старт: в data.js нет офферов, в базе н�
 });
 
 test('первый оффер: админ добавил, он записан в базу, промоутер сохранил и получил свою метку', async () => {
-  const form = { title: 'Прыжок', description: 'Прыжок с парашютом', priceUah: '4500', commissionPercent: '12,5', link: 't.me/some_bot/app', imageUrl: '' };
+  const form = { title: 'Прыжок', category: '', description: 'Прыжок с парашютом', priceUah: '4500', commissionPercent: '12,5', link: 't.me/some_bot/app', imageUrl: '' };
   await assert.rejects(api.admin.saveOffer(form));
   await api.auth.loginBrowser('admin');
   const saved = await api.admin.saveOffer(form);
@@ -101,13 +101,17 @@ test('доли из ТЗ: 15% и 30% на 10 000 грн', () => {
 });
 
 test('форма оффера: проверка полей и плоская строка', () => {
-  const ok = { title: 'Прыжок', description: 'Прыжок с парашютом', priceUah: '4500', commissionPercent: '12,5', link: '', imageUrl: '' };
+  const ok = { title: 'Прыжок', category: '', description: 'Прыжок с парашютом', priceUah: '4500', commissionPercent: '12,5', link: '', imageUrl: '' };
   assert.ok(Object.values(validateOffer(ok)).every((e) => !e));
   assert.ok(validateOffer({ ...ok, link: 'javascript:alert(1)' }).link);
   assert.ok(validateOffer({ ...ok, imageUrl: 'data:text/html,1' }).imageUrl);
   for (const c of ['', '0', '101', 'x']) assert.ok(validateOffer({ ...ok, commissionPercent: c }).commissionPercent, c);
   for (const c of ['', '0', '50']) assert.ok(validateOffer({ ...ok, priceUah: c }).priceUah, c);
   const row = makeOfferRow(ok, []);
+  assert.equal(row.category, 'Другое');
+  assert.equal(makeOfferRow({ ...ok, category: ' Туризм ' }, []).category, 'Туризм');
+  assert.equal(matchCategory(' красота ', ['Красота']), 'Красота');
+  assert.ok(validateOffer({ ...ok, category: 'х'.repeat(31) }).category);
   assert.equal(row.commissionPercent, 12.5);
   assert.ok(Object.values(row).every((v) => typeof v !== 'object'));
 });
@@ -222,7 +226,7 @@ test('баланс: отклонённая выплата возвращаетс
 
 test('правка оффера из data.js хранит только изменённые поля', () => {
   const base = baseOffer('quad')!;
-  const form = { title: base.title, description: base.description, priceUah: String(base.price), commissionPercent: '20', link: '', imageUrl: '' };
+  const form = { title: base.title, category: '', description: base.description, priceUah: String(base.price), commissionPercent: '20', link: '', imageUrl: '' };
   const edit = editFromForm(form, base);
   assert.deepEqual(edit, { commissionPercent: 20 });
   assert.equal(editedOffer(base, edit).commissionPercent, 20);

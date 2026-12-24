@@ -275,6 +275,7 @@ export const methods: Record<string, Method> = {
     const f = obj(input);
     const form: OfferForm = {
       title: str(f.title, 60),
+      category: str(f.category ?? '', 60),
       description: str(f.description, 400),
       priceUah: str(f.priceUah, 20),
       commissionPercent: str(f.commissionPercent, 20),
@@ -297,7 +298,7 @@ export const methods: Record<string, Method> = {
     if (!prev) throw new ApiError('Оффер не найден');
     const o = makeOfferRow(form, [], toOfferRow(prev));
     const [row] = await ctx.sql`
-      update public.offers set title = ${o.title}, description = ${o.description!}, price_uah = ${o.priceUah}, commission_percent = ${o.commissionPercent!},
+      update public.offers set title = ${o.title}, category = ${o.category}, description = ${o.description!}, price_uah = ${o.priceUah}, commission_percent = ${o.commissionPercent!},
         link = ${o.link!}, image_url = ${o.imageUrl!}, updated_at = now() where id = ${prev.id} returning *`;
     return toOfferRow(row);
   },

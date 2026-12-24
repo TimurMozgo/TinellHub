@@ -139,6 +139,11 @@ test('оффер, метка и продажа: клик, заявка, пред
   assert.equal((await partner(key, { type: 'prepaid', externalId: 'a1' })).body.status, 'in_work');
   assert.equal((await partner(key, { type: 'completed', externalId: 'a1', finalAmount: 200 })).status, 400);
 
+  // своя категория сохраняется, а старая версия сайта без этого поля её не сбрасывает
+  assert.equal((await call(admin, 'admin.saveOffer', { ...form, category: 'Массаж и СПА' }, offer.id)).category, 'Массаж и СПА');
+  await call(admin, 'admin.saveOffer', form, offer.id);
+  assert.equal((await call(token, 'offers.list')).find((o: any) => o.id === offer.id).category, 'Массаж и СПА');
+
   // правка оффера не меняет комиссию по уже принятой заявке
   await call(admin, 'admin.saveOffer', { ...form, commissionPercent: '30' }, offer.id);
   const paid = { type: 'completed', externalId: 'a1', finalAmount: 1200 };

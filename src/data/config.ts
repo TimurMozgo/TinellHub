@@ -26,7 +26,7 @@ export interface OfferRow {
 }
 
 /** Что админ может поменять у оффера из data.js */
-export type OfferEdit = Partial<Pick<OfferRow, 'title' | 'description' | 'priceUah' | 'commissionPercent' | 'link' | 'imageUrl' | 'isActive'>>;
+export type OfferEdit = Partial<Pick<OfferRow, 'title' | 'category' | 'description' | 'priceUah' | 'commissionPercent' | 'link' | 'imageUrl' | 'isActive'>>;
 
 export interface SurveyQuestion {
   id: string;
@@ -184,7 +184,7 @@ export const offerFromRow = (r: OfferRow): Offer => {
   return {
     id,
     title: str(r.title, id),
-    category: (CATEGORY_LIST.includes(str(r.category) as OfferCategory) ? str(r.category) : 'Другое') as OfferCategory,
+    category: str(r.category, 'Другое') || 'Другое',
     description: str(r.description),
     terms: str(r.terms),
     price: toNum(r.priceUah),
@@ -210,5 +210,5 @@ export const editedOffer = (base: Offer, edit?: OfferEdit): Offer => {
   return row ? { ...offerFromRow({ ...row, ...edit, ...(edit.title ? { visitPhrase: undefined } : {}) }), edited: true } : base;
 };
 
-/** Категории: базовый список плюс любые новые из data.js */
+/** Стандартные категории. Свои появляются вместе с оффером, в котором их указали */
 export const CATEGORIES: OfferCategory[] = CATEGORY_LIST;

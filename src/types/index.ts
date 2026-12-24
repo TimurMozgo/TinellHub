@@ -19,15 +19,8 @@ export interface User {
   createdAt: string;
 }
 
-export type OfferCategory =
-  | 'Активный отдых'
-  | 'Красота'
-  | 'Авто'
-  | 'Спорт'
-  | 'Здоровье'
-  | 'Образование'
-  | 'Мероприятия'
-  | 'Другое';
+/** Стандартная категория или своя, которую создал админ */
+export type OfferCategory = string;
 
 export type PayoutType = 'sale' | 'lead';
 

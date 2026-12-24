@@ -1,5 +1,5 @@
 import { Banknote, ImagePlus, KeyRound, LayoutGrid, Link2, Pencil, Percent, Plus, Tag } from 'lucide-react';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { OfferImage } from '@/components/offers/OfferImage';
 import { SplitTable } from '@/components/offers/SplitTable';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -10,20 +10,22 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { CardSkeleton } from '@/components/ui/Skeleton';
+import { allCategories } from '@/data/offers';
 import { HUB_FUNCTION } from '@/data/config';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { usePolled } from '@/lib/useBookingsPoll';
 import { api } from '@/services/api';
 import { compressImage } from '@/services/bookings';
-import { parseNumber, validateOffer, type OfferErrors, type OfferForm } from '@/services/offerForm';
+import { matchCategory, MAX_CATEGORY, parseNumber, validateOffer, type OfferErrors, type OfferForm } from '@/services/offerForm';
 import { toast } from '@/store/toastStore';
 import type { Offer } from '@/types';
 
-const EMPTY: OfferForm = { title: '', description: '', priceUah: '', commissionPercent: '15', link: '', imageUrl: '' };
+const EMPTY: OfferForm = { title: '', category: '', description: '', priceUah: '', commissionPercent: '15', link: '', imageUrl: '' };
 
 const toForm = (o: Offer): OfferForm => ({
   title: o.title,
+  category: o.category,
   description: o.description,
   priceUah: String(o.price),
   commissionPercent: String(o.commissionPercent).replace('.', ','),
@@ -103,6 +105,7 @@ export const OffersTab = () => {
           <OfferFormView
             key={editing === 'new' ? 'new' : editing.id}
             offer={editing === 'new' ? undefined : editing}
+            categories={allCategories(list ?? [])}
             onSaved={async () => {
               setEditing(null);
               await refresh();
@@ -152,9 +155,21 @@ const PartnerKey = ({ offer }: { offer: Offer }) => {
   );
 };
 
-const OfferFormView = ({ offer, onSaved }: { offer?: Offer; onSaved: () => Promise<void> }) => {
+const Chip = ({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
+    className={cn('flex items-center gap-1 rounded-full border px-3 py-1.5 text-[13px] font-bold', active ? 'border-cyan/60 bg-cyan/10 text-cyan' : 'border-line text-muted')}
+  >
+    {children}
+  </button>
+);
+
+const OfferFormView = ({ offer, categories, onSaved }: { offer?: Offer; categories: string[]; onSaved: () => Promise<void> }) => {
   const [form, setForm] = useState<OfferForm>(offer ? toForm(offer) : EMPTY);
   const [errors, setErrors] = useState<OfferErrors>({});
+  const [ownCategory, setOwnCategory] = useState(false);
   const [saving, setSaving] = useState(false);
   const [imageBroken, setImageBroken] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -177,12 +192,13 @@ const OfferFormView = ({ offer, onSaved }: { offer?: Offer; onSaved: () => Promi
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const errs = validateOffer(form);
+    if (!form.category.trim()) errs.category = ownCategory ? 'Напишите название категории' : 'Выберите категорию';
     if (imageBroken) errs.imageUrl = 'По этой ссылке картинка не открывается';
     setErrors(errs);
     if (Object.values(errs).some(Boolean)) return toast.error('Проверьте поля формы');
     setSaving(true);
     try {
-      const saved = await api.admin.saveOffer(form, offer?.id);
+      const saved = await api.admin.saveOffer({ ...form, category: matchCategory(form.category, categories) }, offer?.id);
       toast.success(offer ? 'Оффер обновлён' : 'Оффер уже в каталоге', saved.title);
       await onSaved();
     } catch (err) {
@@ -198,6 +214,48 @@ const OfferFormView = ({ offer, onSaved }: { offer?: Offer; onSaved: () => Promi
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <Input label="Название оффера" name="title" maxLength={60} icon={<Tag className="h-5 w-5" />} value={form.title} error={errors.title} onChange={(e) => set('title', e.target.value)} />
+      <div>
+        <span className="mb-1.5 block text-[13px] font-semibold text-muted">Категория</span>
+        <div className="flex flex-wrap gap-2">
+          {categories.map((c) => (
+            <Chip
+              key={c}
+              active={!ownCategory && form.category === c}
+              onClick={() => {
+                setOwnCategory(false);
+                set('category', c);
+              }}
+            >
+              {c}
+            </Chip>
+          ))}
+          <Chip
+            active={ownCategory}
+            onClick={() => {
+              setOwnCategory(true);
+              set('category', '');
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" /> Своя категория
+          </Chip>
+        </div>
+        {ownCategory ? (
+          <div className="mt-2">
+            <Input
+              name="category"
+              autoFocus
+              aria-label="Название категории"
+              placeholder="Например, Туризм"
+              maxLength={MAX_CATEGORY}
+              value={form.category}
+              error={errors.category}
+              onChange={(e) => set('category', e.target.value)}
+            />
+          </div>
+        ) : (
+          errors.category && <span className="mt-1 block text-xs font-medium text-danger">{errors.category}</span>
+        )}
+      </div>
       <label className="block">
         <span className="mb-1.5 block text-[13px] font-semibold text-muted">Описание</span>
         <textarea

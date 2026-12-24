@@ -24,5 +24,11 @@ export const getOffer = (id: string): Offer | undefined => {
   return row && { ...offerFromRow(row), custom: true };
 };
 
+/** Стандартные категории и свои, «Другое» в конце */
+export const allCategories = (offers: Offer[]): OfferCategory[] => {
+  const own = offers.map((o) => o.category).filter((c) => !CATEGORIES.includes(c));
+  return [...CATEGORIES.filter((c) => c !== 'Другое'), ...[...new Set(own)].sort((a, b) => a.localeCompare(b, 'ru')), 'Другое'];
+};
+
 /** Только категории, в которых есть офферы */
-export const usedCategories = (offers: Offer[]): OfferCategory[] => CATEGORIES.filter((c) => offers.some((o) => o.category === c));
+export const usedCategories = (offers: Offer[]): OfferCategory[] => allCategories(offers).filter((c) => offers.some((o) => o.category === c));

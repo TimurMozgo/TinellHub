@@ -6,6 +6,8 @@ import { appLinkError, normalizeLink } from './links';
 /** Форма нового оффера: значения полей как их ввёл админ */
 export interface OfferForm {
   title: string;
+  /** Пусто — «Другое» у нового оффера, прежняя у существующего */
+  category: string;
   description: string;
   priceUah: string;
   commissionPercent: string;
@@ -16,6 +18,13 @@ export interface OfferForm {
 export type OfferErrors = Partial<Record<keyof OfferForm, string | null>>;
 
 const MIN_PRICE = 100;
+export const MAX_CATEGORY = 30;
+
+/** «красота » и «Красота» — одна категория: берём то написание, которое уже есть */
+export const matchCategory = (v: string, known: string[]): string => {
+  const s = v.trim().replace(/\s+/g, ' ');
+  return known.find((c) => c.toLowerCase() === s.toLowerCase()) ?? s;
+};
 
 export const parseNumber = (v: string): number => (v.trim() ? Number(v.replace(/\s/g, '').replace(',', '.')) : NaN);
 
@@ -34,6 +43,7 @@ export const validateOffer = (f: OfferForm): OfferErrors => {
   const pct = parseNumber(f.commissionPercent);
   return {
     title: f.title.trim().length < 2 ? 'Укажите название' : null,
+    category: f.category.trim().length > MAX_CATEGORY ? `Не длиннее ${MAX_CATEGORY} символов` : null,
     description: f.description.trim().length < 10 ? 'Опишите оффер хотя бы одним предложением' : null,
     priceUah: !Number.isInteger(price) || price < MIN_PRICE ? `Укажите цену целым числом, от ${MIN_PRICE} грн` : null,
     commissionPercent: !(pct > 0 && pct <= 100) ? 'Укажите процент от 1 до 100' : pct < 1 ? 'Минимум 1%' : null,
@@ -58,8 +68,9 @@ export const makeOfferRow = (f: OfferForm, offers: Offer[], prev?: OfferRow): Of
   holdDays: 3,
   payoutType: 'sale',
   isActive: true,
-  ...(prev ?? { category: 'Другое', id: uid('offer_'), code: makeCode(offers) }),
+  ...(prev ?? { id: uid('offer_'), code: makeCode(offers) }),
   title: f.title.trim(),
+  category: f.category.trim() || prev?.category || 'Другое',
   description: f.description.trim(),
   priceUah: parseNumber(f.priceUah),
   commissionPercent: parseNumber(f.commissionPercent),
@@ -71,6 +82,7 @@ export const makeOfferRow = (f: OfferForm, offers: Offer[], prev?: OfferRow): Of
 export const diffFromBase = (edit: OfferEdit, base: Offer): OfferEdit | undefined => {
   const original: Required<OfferEdit> = {
     title: base.title,
+    category: base.category,
     description: base.description,
     priceUah: base.price,
     commissionPercent: base.commissionPercent,
@@ -87,6 +99,7 @@ export const editFromForm = (f: OfferForm, base: Offer, prev?: OfferEdit): Offer
   diffFromBase(
     {
       title: f.title.trim(),
+      category: f.category.trim() || base.category,
       description: f.description.trim(),
       priceUah: parseNumber(f.priceUah),
       commissionPercent: parseNumber(f.commissionPercent),

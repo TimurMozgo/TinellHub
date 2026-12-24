@@ -14,7 +14,7 @@ const map: Record<OfferCategory, { icon: typeof Bike; cls: string }> = {
 };
 
 export const CategoryIcon = ({ category, size = 'md' }: { category: OfferCategory; size?: 'sm' | 'md' | 'lg' }) => {
-  const { icon: Icon, cls } = map[category];
+  const { icon: Icon, cls } = map[category] ?? map['Другое'];
   return (
     <div
       className={cn(
