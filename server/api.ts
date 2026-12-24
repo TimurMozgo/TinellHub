@@ -15,7 +15,7 @@ import { compute, loadDb, toBooking, toOfferRow, toPayout, toTag, toUser } from 
 
 export interface Env {
   botToken: string;
-  /** Telegram ID администраторов */
+  /** Telegram ID администраторов из секрета, дополнительно к таблице admins */
   adminIds: number[];
 }
 interface Ctx {
@@ -55,10 +55,13 @@ const promoterOf = async ({ sql, env, token }: Ctx): Promise<User> => {
   return toUser(row);
 };
 
-/** Список админов сверяем при каждом запросе: убрали человека из ADMIN_TELEGRAM_IDS — доступ пропал сразу */
-const requireAdmin = async ({ env, token }: Ctx): Promise<void> => {
-  const s = await readSessionToken(token, env.botToken);
-  if (s.kind !== 'admin' || !env.adminIds.includes(s.telegramId)) throw new HttpError(403, 'Нет доступа к этому разделу');
+const isAdmin = async ({ sql, env }: Ctx, telegramId: number): Promise<boolean> =>
+  env.adminIds.includes(telegramId) || (await sql`select 1 from public.admins where telegram_id = ${telegramId}`).length > 0;
+
+/** Список админов сверяем при каждом запросе: убрали человека — доступ пропал сразу */
+const requireAdmin = async (ctx: Ctx): Promise<void> => {
+  const s = await readSessionToken(ctx.token, ctx.env.botToken);
+  if (s.kind !== 'admin' || !(await isAdmin(ctx, s.telegramId))) throw new HttpError(403, 'Нет доступа к этому разделу');
 };
 
 const adminUser = (tg: TelegramUser): User => ({
@@ -129,9 +132,10 @@ export const methods: Record<string, Method> = {
     }
     return { token: await signSession({ kind: 'promoter', telegramId: tg.id }, env.botToken), user: (await viewOf(ctx, id)).user };
   },
-  'auth.loginAdmin': async ({ env }, initData) => {
+  'auth.loginAdmin': async (ctx, initData) => {
+    const { env } = ctx;
     const tg = await verifyInitData(initData, env.botToken);
-    if (!env.adminIds.includes(tg.id)) throw new HttpError(403, `Ваш Telegram ID ${tg.id}, прав админа нет`);
+    if (!(await isAdmin(ctx, tg.id))) throw new HttpError(403, `Ваш Telegram ID ${tg.id}, прав админа нет`);
     return { token: await signSession({ kind: 'admin', telegramId: tg.id }, env.botToken), user: adminUser(tg) };
   },
   'auth.inviter': async ({ sql, env }, initData, ref) => {
@@ -144,7 +148,7 @@ export const methods: Record<string, Method> = {
     const s = await readSessionToken(ctx.token, ctx.env.botToken);
     // на этом устройстве открыли хаб из другого аккаунта Telegram
     if (s.telegramId !== tg.id) return null;
-    if (s.kind === 'admin') return ctx.env.adminIds.includes(tg.id) ? adminUser(tg) : null;
+    if (s.kind === 'admin') return (await isAdmin(ctx, tg.id)) ? adminUser(tg) : null;
     const id = await updateProfile(ctx.sql, tg);
     return id ? (await viewOf(ctx, id)).user : null;
   },

@@ -7,15 +7,15 @@
 - Таблицы из браузера закрыты полностью: RLS включён, политик нет, права `anon` и `authenticated` отозваны. Все запросы идут через функцию.
 - Вход: функция проверяет подпись `initData` токеном бота. Данные старше 24 часов не принимаются.
 - Сессия живёт 24 часа, подписана ключом, который выводится из токена бота.
-- Админы перечислены в секрете `ADMIN_TELEGRAM_IDS`, список сверяется при каждом запросе.
+- Админы — таблица `admins` (Telegram ID), список сверяется при каждом запросе. Вместо таблицы можно задать секрет `ADMIN_TELEGRAM_IDS`.
 - Ключи партнёров хранятся только в виде SHA-256.
 - Функция ходит в базу по `SUPABASE_DB_URL`, его Supabase подставляет сама. Ключи `service_role` и `anon` не используются нигде.
 
 ## Запуск вручную
 
 1. Создайте проект на supabase.com, регион Frankfurt.
-2. SQL Editor: вставьте и выполните `supabase/migrations/20261224100000_init.sql`. Один раз.
-3. Edge Functions, Secrets: `TELEGRAM_BOT_TOKEN` — токен бота, в котором открывается хаб; `ADMIN_TELEGRAM_IDS` — Telegram ID админов через запятую.
+2. SQL Editor: выполните по порядку файлы из `supabase/migrations/`, каждый один раз. Затем добавьте админа: `insert into admins (telegram_id) values (ВАШ_ID);`
+3. Edge Functions, Secrets: `TELEGRAM_BOT_TOKEN` — токен бота, в котором открывается хаб.
 4. `npm install && npm run build:server`, затем Edge Functions, Deploy a new function, Via Editor: имя `hub`, вставьте содержимое `supabase/functions/hub/index.ts`. В настройках функции выключите проверку JWT.
    Или через CLI: `npx supabase functions deploy hub --project-ref <ref>`, проверку JWT он выключит сам по `config.toml`.
 5. В `public/data.js` впишите `server: { url: 'https://<ref>.supabase.co' }`.

@@ -1,7 +1,7 @@
 import './setup';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import postgres from 'postgres';
 import { createHandler } from '../server/handler';
@@ -60,7 +60,7 @@ before(async () => {
   end $$; grant usage on schema public to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;`);
-  await sql.unsafe(readFileSync('supabase/migrations/20261224100000_init.sql', 'utf8'));
+  for (const f of readdirSync('supabase/migrations').sort()) await sql.unsafe(readFileSync(`supabase/migrations/${f}`, 'utf8'));
   admin = (await call('', 'auth.loginAdmin', initData(ADMIN))).token;
   offer = await call(admin, 'admin.saveOffer', form);
   key = await call(admin, 'admin.issueOfferKey', offer.id);
@@ -69,7 +69,7 @@ after(() => sql.end());
 
 test('из браузера таблицы закрыты: anon и authenticated не читают и не пишут', async () => {
   const tables = await sql`select tablename, rowsecurity from pg_tables where schemaname = 'public'`;
-  assert.equal(tables.length, 7);
+  assert.equal(tables.length, 8);
   for (const { tablename, rowsecurity } of tables) {
     assert.equal(rowsecurity, true, tablename);
     for (const role of ['anon', 'authenticated'])
@@ -102,6 +102,16 @@ test('роли: промоутер не попадает в админку, по
   const other = createHandler(sql, { botToken: BOT, adminIds: [] });
   const r = await other(new Request('http://x/hub', { method: 'POST', headers: { 'x-hub-session': admin }, body: JSON.stringify({ method: 'admin.summary' }) }));
   assert.equal(r.status, 403);
+});
+
+test('админ из таблицы: доступ есть, пока он в списке', async () => {
+  await fails(call('', 'auth.loginAdmin', initData(2)), 403);
+  await sql`insert into admins (telegram_id) values (2)`;
+  const { token } = await call('', 'auth.loginAdmin', initData(2));
+  await call(token, 'admin.summary');
+  await sql`delete from admins where telegram_id = 2`;
+  await fails(call(token, 'admin.summary'), 403);
+  assert.equal(await call(token, 'auth.me', initData(2)), null);
 });
 
 test('профиль обновляется из Telegram, чужой аккаунт кабинет не видит', async () => {
