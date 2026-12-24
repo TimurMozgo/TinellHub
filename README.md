@@ -4,6 +4,8 @@ TinellHub — кабинет для промоутеров внутри Telegram
 
 Состояние на 24 декабря 2026.
 
+Этот файл для владельца и админов. Промоутерам давайте [отдельное руководство](https://github.com/TimurMozgo/TinellHub/blob/main/docs/promoter-guide.md).
+
 ## Коротко: где что лежит
 
 | Что | Где |
@@ -14,6 +16,7 @@ TinellHub — кабинет для промоутеров внутри Telegram
 | Данные на русском | [Table Editor, схема «Хаб»](https://supabase.com/dashboard/project/wkhomjkcorzbylvasyqd/editor?schema=%D0%A5%D0%B0%D0%B1) |
 | Секреты | [Supabase → Edge Functions → Secrets](https://supabase.com/dashboard/project/wkhomjkcorzbylvasyqd/functions/secrets) |
 | Правила: комиссии, ранги, вывод | [`public/data.js`](https://github.com/TimurMozgo/TinellHub/blob/main/public/data.js) |
+| Руководство для промоутеров | [`docs/promoter-guide.md`](https://github.com/TimurMozgo/TinellHub/blob/main/docs/promoter-guide.md) |
 | Инструкция для партнёров | [`docs/partner-api.md`](https://github.com/TimurMozgo/TinellHub/blob/main/docs/partner-api.md) |
 
 ## Кто участвует
@@ -145,3 +148,4 @@ npm run build:server   # собрать функцию hub
 5. **Снятый оффер не отключает старые ссылки.** Заявки по ним ещё принимаются. Чтобы остановить, поставьте метки на паузу.
 6. **Кэшбэк клиенту и награда другу** не выплачиваются автоматически. Кто кого привёл, партнёр пока передать не может.
 7. **Нет защиты от покупки у самого себя** и уведомлений в Telegram о заявках и выплатах.
+8. **Нет QR-кодов.** Промоутер делится ссылкой: копирует её или нажимает «Поделиться».
