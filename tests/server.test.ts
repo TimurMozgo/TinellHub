@@ -53,7 +53,7 @@ const sell = async (code: string, total = 1000) => {
 const tagFor = async (token: string): Promise<string> => (await call(token, 'folder.save', offer.id)).savedOffers[0].tag.code;
 
 before(async () => {
-  await sql.unsafe('drop schema public cascade; create schema public');
+  await sql.unsafe('drop schema if exists "Хаб" cascade; drop schema public cascade; create schema public');
   await sql.unsafe(`do $$ begin
     if not exists (select from pg_roles where rolname = 'anon') then create role anon; end if;
     if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated; end if;
@@ -259,4 +259,18 @@ test('настройки, обучение и просмотренные зая�
   await partner(key, { type: 'booking', code: await tagFor(token), externalId: 'q1', clientName: 'К', total: 700 });
   assert.equal((await call(token, 'me.load')).data.alerts.length, 1);
   assert.deepEqual((await call(token, 'me.markAlertsSeen')).alerts, []);
+});
+
+test('русские листы: сходятся с хабом и закрыты от браузера', async () => {
+  const views = await sql`select viewname from pg_views where schemaname = 'Хаб'`;
+  assert.equal(views.length, 7);
+  for (const { viewname } of views) {
+    await sql.unsafe(`select * from "Хаб"."${viewname}"`);
+    for (const role of ['anon', 'authenticated'])
+      await assert.rejects(sql.begin(async (tx) => { await tx.unsafe(`set local role ${role}`); await tx.unsafe(`select * from "Хаб"."${viewname}"`); }), /permission denied/);
+  }
+  const { token } = await login(80);
+  const { balance } = (await call(token, 'me.load')).data;
+  const [row] = await sql`select * from "Хаб"."Промоутеры" where "Telegram ID" = 80`;
+  assert.deepEqual([Number(row['Комиссия за свои продажи, грн']), Number(row['Из неё на удержании, грн']), Number(row['Выплачено, грн'])], [balance.earned, balance.pending, balance.paid]);
 });
