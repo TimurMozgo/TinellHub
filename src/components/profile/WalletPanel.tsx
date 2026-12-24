@@ -148,7 +148,6 @@ export const WalletPanel = () => {
               icon={<CreditCard className="h-5 w-5" />}
               value={requisites}
               error={errors.requisites}
-              hint="Для проверки в демо подойдёт 4242 4242 4242 4242"
               onChange={(e) =>
                 setRequisites(
                   e.target.value
@@ -166,7 +165,6 @@ export const WalletPanel = () => {
               icon={<Landmark className="h-5 w-5" />}
               value={requisites}
               error={errors.requisites}
-              hint="Для проверки в демо подойдёт UA213223130000026007233566001"
               onChange={(e) => setRequisites(e.target.value.toUpperCase())}
             />
           )}

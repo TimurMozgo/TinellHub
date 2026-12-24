@@ -1,4 +1,4 @@
-import { Banknote, ImagePlus, Link2, Pencil, Percent, Plus, Tag } from 'lucide-react';
+import { Banknote, ImagePlus, LayoutGrid, Link2, Pencil, Percent, Plus, Tag } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { OfferImage } from '@/components/offers/OfferImage';
 import { SplitTable } from '@/components/offers/SplitTable';
@@ -6,6 +6,7 @@ import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
@@ -53,6 +54,8 @@ export const OffersTab = () => {
       <p className="px-1 text-xs text-muted">Изменения сохраняются только в этом браузере. Чтобы они были у всех, внесите их в data.js.</p>
       {!list ? (
         <CardSkeleton lines={4} />
+      ) : !list.length ? (
+        <EmptyState icon={<LayoutGrid className="h-9 w-9" />} title="Офферов пока нет" text="Добавьте первый, и он сразу появится в каталоге промоутера" />
       ) : (
         list.map((o) => (
           <Card key={o.id}>

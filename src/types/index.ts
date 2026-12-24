@@ -121,7 +121,7 @@ export interface Transaction {
 }
 
 /**
- * Статус заявки. Приходит из мини-аппа партнёра, пока сервера нет — имитируется:
+ * Статус заявки. Приходит из мини-аппа партнёра:
  * waiting — ждём подтверждения предоплаты, in_work — предоплата получена, done — клиент приехал и доплатил.
  */
 export type BookingStatus = 'waiting' | 'in_work' | 'done';
@@ -261,7 +261,6 @@ export interface UserData {
   transactions: Transaction[];
   dailyStats: DailyStat[];
   settings: UserSettings;
-  lastSyncAt: string;
   /** События по заявкам, которые промоутер уже видел */
   seenAlerts?: string[];
   /** Обучение пройдено или закрыто: само больше не запускается */

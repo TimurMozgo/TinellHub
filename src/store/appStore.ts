@@ -4,7 +4,7 @@ import { getRank, roleIndex } from '@/data/ranks';
 import { plural } from '@/lib/format';
 import { haptic, setHapticsEnabled } from '@/lib/telegram';
 import { api } from '@/services/api';
-import { makeSavedOffer } from '@/services/seed';
+import { makeSavedOffer } from '@/services/userData';
 import type { Offer, User, AppData, UserSettings } from '@/types';
 import { useAuthStore } from './authStore';
 import { toast } from './toastStore';
@@ -14,12 +14,13 @@ interface AppState {
   offersLoading: boolean;
   data: AppData | null;
   dataLoading: boolean;
-  syncing: boolean;
+  refreshing: boolean;
   loadOffers: () => Promise<void>;
   loadData: () => Promise<void>;
-  /** Перечитать данные без трекера: админ мог что-то изменить */
+  /** Перечитать данные: админ мог что-то изменить */
   pull: () => Promise<void>;
-  sync: (manual?: boolean) => Promise<void>;
+  /** То же по кнопке, с индикатором */
+  refresh: () => Promise<void>;
   isSaved: (offerId: string) => boolean;
   toggleSave: (offerId: string) => Promise<void>;
   removeSaved: (offerId: string) => Promise<void>;
@@ -27,7 +28,6 @@ interface AppState {
   /** Заявки просмотрены: гасит точку на аватаре */
   markAlertsSeen: () => Promise<void>;
   markTourDone: () => Promise<void>;
-  resetData: () => Promise<void>;
   clear: () => void;
 }
 
@@ -39,16 +39,20 @@ const applyUser = (prev: User | null, next: User) => {
   }
 };
 
+const notifyNewBookings = (prev: AppData, next: AppData) => {
+  const fresh = next.alerts.filter((a) => a.startsWith('new:') && !prev.alerts.includes(a)).length;
+  if (!fresh || !next.settings.notifications) return;
+  toast.success(`${fresh} ${plural(fresh, ['новая заявка', 'новые заявки', 'новых заявок'])}`, 'Комиссия подтвердится, когда клиент приедет и доплатит');
+};
+
 export const useAppStore = create<AppState>((set, get) => ({
   offers: [],
-  offersLoading: false,
+  offersLoading: true,
   data: null,
   dataLoading: false,
-  syncing: false,
+  refreshing: false,
 
   loadOffers: async () => {
-    // новые офферы админа должны появиться без перезагрузки, скелетон нужен только в первый раз
-    if (!get().offers.length) set({ offersLoading: true });
     const offers = await api.offers.list();
     set({ offers, offersLoading: false });
   },
@@ -60,7 +64,6 @@ export const useAppStore = create<AppState>((set, get) => ({
       setHapticsEnabled(data.settings.haptics);
       applyUser(useAuthStore.getState().user, user);
       set({ data, dataLoading: false });
-      await get().sync(false);
     } catch (e) {
       set({ dataLoading: false });
       toast.error('Не удалось загрузить данные', (e as Error).message);
@@ -68,45 +71,25 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   pull: async () => {
-    if (get().syncing || !get().data) return;
+    const prev = get().data;
+    if (!prev) return;
     try {
       const { user, data } = await api.me.load();
       // без изменений не перерисовываем экран, иначе график каждый раз строился бы заново
-      if (JSON.stringify(data) === JSON.stringify(get().data)) return;
+      if (JSON.stringify(data) === JSON.stringify(prev)) return;
       applyUser(useAuthStore.getState().user, user);
       set({ data });
+      notifyNewBookings(prev, data);
     } catch {
       /* сессия закончилась — это покажет следующий запрос */
     }
   },
 
-  sync: async (manual = false) => {
-    if (get().syncing) return;
-    set({ syncing: true });
-    try {
-      const prevUser = useAuthStore.getState().user;
-      const { user, ...result } = await api.me.sync(manual ? 2 : 0);
-      applyUser(prevUser, user);
-      set({ data: result.data });
-      const nb = result.newBookings;
-      if (nb.length > 0) {
-        if (result.data.settings.notifications) {
-          toast.success(
-            nb.length === 1 ? `Новая заявка ${nb[0].number}` : `${nb.length} ${plural(nb.length, ['новая заявка', 'новые заявки', 'новых заявок'])}`,
-            nb.length === 1 ? `${nb[0].offerTitle} · ждёт подтверждения предоплаты` : 'Комиссия подтвердится, когда клиент приедет и доплатит',
-          );
-        }
-      } else if (manual) {
-        toast.info(
-          'Данные обновлены',
-          result.newClicks > 0 ? `+${result.newClicks} ${plural(result.newClicks, ['переход', 'перехода', 'переходов'])}, новых заявок пока нет` : 'Новых событий нет',
-        );
-      }
-    } catch (e) {
-      if (manual) toast.error('Ошибка синхронизации', (e as Error).message);
-    } finally {
-      set({ syncing: false });
-    }
+  refresh: async () => {
+    if (get().refreshing) return;
+    set({ refreshing: true });
+    await get().pull();
+    set({ refreshing: false });
   },
 
   isSaved: (offerId) => !!get().data?.savedOffers.some((s) => s.offerId === offerId),
@@ -173,14 +156,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   markTourDone: async () => {
     set({ data: await api.me.markTourDone() });
-  },
-
-  resetData: async () => {
-    await api.me.resetDemo();
-    const { user, data } = await api.me.load();
-    useAuthStore.getState().setUser(user);
-    set({ data });
-    toast.success('Демо-данные восстановлены');
   },
 
   clear: () => set({ data: null }),

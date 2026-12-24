@@ -26,18 +26,6 @@ export const formatShortDay = (ymd: string): string => {
   return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 };
 
-export const formatRelative = (iso: string): string => {
-  const diff = Date.now() - new Date(iso).getTime();
-  const min = Math.round(diff / 60000);
-  if (min < 1) return 'только что';
-  if (min < 60) return `${min} мин назад`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} ч назад`;
-  const d = Math.round(h / 24);
-  if (d < 30) return `${d} ${plural(d, ['день', 'дня', 'дней'])} назад`;
-  return formatDate(iso);
-};
-
 export const plural = (n: number, forms: [string, string, string]): string => {
   const a = Math.abs(n) % 100;
   const b = a % 10;

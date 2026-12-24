@@ -11,7 +11,7 @@ import { tagOf } from './tags';
 
 /** Все расчёты денег и рангов идут отсюда: журнал продаж → ранги → доход каждого → баланс */
 
-export const statusByAge = (createdAt: string, offerId: string, now = Date.now()): TransactionStatus =>
+const statusByAge = (createdAt: string, offerId: string, now = Date.now()): TransactionStatus =>
   now - new Date(createdAt).getTime() < (getOffer(offerId)?.holdDays ?? 3) * DAY_MS ? 'pending' : 'available';
 
 export const promotersOf = (db: DbSchema): User[] => Object.values(db.users).filter((u) => u.kind === 'promoter');

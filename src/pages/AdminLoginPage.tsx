@@ -16,7 +16,7 @@ export const AdminLoginPage = () => {
   const onLogin = async () => {
     setLoading(true);
     try {
-      await login('admin', 'admin');
+      await login('admin');
       navigate('/admin', { replace: true });
     } catch (e) {
       toast.error('Не удалось войти', (e as Error).message);
@@ -38,12 +38,12 @@ export const AdminLoginPage = () => {
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Вход администратора</h1>
           <p className="mt-1 text-sm text-muted">Офферы, метки, промоутеры, заявки и выплаты.</p>
           <Button block size="lg" className="mt-5" loading={loading} onClick={onLogin} icon={<Send className="h-5 w-5" />}>
-            {inTelegram ? 'Войти через Telegram' : 'Войти (демо)'}
+            {inTelegram ? 'Войти через Telegram' : 'Войти'}
           </Button>
           <p className="mt-3 text-xs leading-relaxed text-muted">
             {inTelegram
               ? 'Доступ есть только у Telegram-аккаунтов, которые заранее подключены как администраторы.'
-              : 'В рабочей версии вход откроется только для Telegram-аккаунтов, которые заранее подключены как администраторы.'}
+              : 'Пока нет сервера, всё, что вы измените, хранится только в этом браузере.'}
           </p>
         </Card>
       </div>

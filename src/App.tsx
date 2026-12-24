@@ -34,7 +34,6 @@ export const App = () => {
       <Toaster />
       <Routes>
         <Route path="/login" element={<GuestRoute><WelcomePage /></GuestRoute>} />
-        <Route path="/register" element={<Navigate to="/login" replace />} />
         {/* Хаб только для промоутеров и админа. Клиент и партнёр работают в мини-аппе партнёра */}
         <Route path="/admin/login" element={<GuestRoute><AdminLoginPage /></GuestRoute>} />
         <Route path="/admin" element={<RoleRoute kind="admin"><AdminPage /></RoleRoute>} />
@@ -53,8 +52,6 @@ export const App = () => {
             <Route key={path} path={path} element={<ProfilePage />} />
           ))}
           <Route path="/stats/:offerId" element={<OfferStatsPage />} />
-          {/* «Главная» временно убрана, старые ссылки ведут в офферы */}
-          <Route path="/dashboard" element={<Navigate to="/offers" replace />} />
         </Route>
         <Route path="/" element={<Navigate to="/offers" replace />} />
         <Route path="*" element={<NotFoundPage />} />

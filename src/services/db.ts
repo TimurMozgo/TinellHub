@@ -2,11 +2,11 @@ import type { OfferEdit, OfferRow } from '@/data/config';
 import type { Booking, Payout, Session, Tag, User, UserData } from '@/types';
 
 /**
- * Мок-база данных поверх localStorage: таблицы users, data, bookings, payouts.
+ * База данных поверх localStorage, пока нет сервера: таблицы users, data, bookings, payouts.
  * Структура повторяет то, что вернул бы REST API.
  */
 export interface DbSchema {
-  version: 3;
+  version: 4;
   users: Record<string, User>;
   data: Record<string, UserData>;
   /** Заявки клиентов: их видят промоутер и админ */
@@ -20,11 +20,12 @@ export interface DbSchema {
   tags: Record<string, Tag>;
 }
 
-// v3: роли, 4 ранга, выплаты и опрос — демо-данные прошлых версий не подхватываем
-const KEY = 'tinel-hub-db-v3';
-const SESSION_KEY = 'tinel-hub-session-v3';
+// v4: чистый старт без демо-данных, базы прошлых версий не подхватываем
+const KEY = 'tinel-hub-db-v4';
+const SESSION_KEY = 'tinel-hub-session-v4';
+const OLD_KEY = 'tinel-hub-db-v3';
 
-const empty = (): DbSchema => ({ version: 3, users: {}, data: {}, bookings: [], payouts: [], offers: [], offerEdits: {}, tags: {} });
+const empty = (): DbSchema => ({ version: 4, users: {}, data: {}, bookings: [], payouts: [], offers: [], offerEdits: {}, tags: {} });
 
 let cache: DbSchema | null = null;
 let storageBroken = false;
@@ -34,11 +35,21 @@ export const readDb = (): DbSchema => {
   try {
     const raw = localStorage.getItem(KEY);
     const parsed = raw ? (JSON.parse(raw) as DbSchema) : null;
-    cache = parsed && parsed.version === 3 ? { ...parsed, offers: parsed.offers ?? [], offerEdits: parsed.offerEdits ?? {}, tags: parsed.tags ?? {} } : empty();
+    cache = parsed && parsed.version === 4 ? parsed : empty();
   } catch {
     cache = empty();
   }
   return cache;
+};
+
+/** Демо-база прошлой версии только занимает место. Если админ добавлял в неё свои офферы, не трогаем */
+export const dropOldDemoDb = (): void => {
+  try {
+    const raw = localStorage.getItem(OLD_KEY);
+    if (raw && !(JSON.parse(raw) as Partial<DbSchema>).offers?.length) localStorage.removeItem(OLD_KEY);
+  } catch {
+    /* не критично */
+  }
 };
 
 /** Если база изменилась в другой вкладке (например, админ открыт отдельно), перечитываем её */
@@ -58,10 +69,6 @@ export const writeDb = (mutator: (db: DbSchema) => void): DbSchema => {
     storageBroken = true;
   }
   return db;
-};
-
-export const replaceDb = (next: Omit<DbSchema, 'version'>): void => {
-  writeDb((db) => Object.assign(db, next));
 };
 
 /** Запись, которая обязана попасть на диск: если место в браузере кончилось, откатываем и сообщаем */

@@ -18,7 +18,7 @@ export const normalizeLink = (v: string): string => {
   return /^(t|telegram)\.me\//i.test(s) ? `https://${s}` : s;
 };
 
-export const isTelegramLink = (v: string): boolean => TELEGRAM_HOSTS.includes(parse(normalizeLink(v))?.hostname ?? '');
+const isTelegramLink = (v: string): boolean => TELEGRAM_HOSTS.includes(parse(normalizeLink(v))?.hostname ?? '');
 
 /** Что не так со ссылкой на мини-апп. Пустая допустима: партнёра можно подключить позже */
 export const appLinkError = (v: string): string | null => {

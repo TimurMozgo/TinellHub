@@ -15,11 +15,11 @@ export interface OfferForm {
 
 export type OfferErrors = Partial<Record<keyof OfferForm, string | null>>;
 
-export const MIN_PRICE = 100;
+const MIN_PRICE = 100;
 
 export const parseNumber = (v: string): number => (v.trim() ? Number(v.replace(/\s/g, '').replace(',', '.')) : NaN);
 
-export const isHttpUrl = (v: string): boolean => {
+const isHttpUrl = (v: string): boolean => {
   try {
     return ['http:', 'https:'].includes(new URL(v.trim()).protocol);
   } catch {
@@ -27,7 +27,7 @@ export const isHttpUrl = (v: string): boolean => {
   }
 };
 
-export const isImageSource = (v: string): boolean => /^data:image\/(jpeg|png|webp);base64,/.test(v) || isHttpUrl(v);
+const isImageSource = (v: string): boolean => /^data:image\/(jpeg|png|webp);base64,/.test(v) || isHttpUrl(v);
 
 export const validateOffer = (f: OfferForm): OfferErrors => {
   const price = parseNumber(f.priceUah);

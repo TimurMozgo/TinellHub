@@ -6,13 +6,12 @@ import { uid } from '@/lib/random';
 import { normalizeCard, normalizeIban, validateCard, validateIban } from '@/lib/validation';
 import type { AccountKind, AppData, Booking, Offer, Payout, PayoutMethod, SavedOffer, Tag, TagStatus, User, UserData, UserSettings } from '@/types';
 import { completeBooking } from './bookings';
-import { ApiError, delay, invalidateDb, readDb, readSession, replaceDb, writeDb, writeDbStrict, writeSession, type DbSchema } from './db';
+import { ApiError, delay, invalidateDb, readDb, readSession, writeDb, writeDbStrict, writeSession, type DbSchema } from './db';
 import { allSales, buildView, networkTransactions, promotersOf, replayOf, splitForBooking, type BookingSplit } from './ledger';
-import { buildDemoDb, emptyUserData, makeSavedOffer } from './seed';
-import { simulateActivity } from './simulation';
 import { diffFromBase, editFromForm, makeOfferRow, validateOffer, type OfferForm } from './offerForm';
 import { bookingAlerts, needsReview } from './survey';
-import { issueTag, tagCounters, tagOf, type TagCounters } from './tags';
+import { issueTag, tagCounters, type TagCounters } from './tags';
+import { emptyUserData, makeSavedOffer } from './userData';
 
 /**
  * Сервисный слой с контрактом REST API.
@@ -26,25 +25,6 @@ const fresh = (): DbSchema => {
   return readDb();
 };
 
-/** База прошлой версии: выдаём метки уже сохранённым офферам и убираем кабинеты партнёров, их в хабе больше нет */
-export const migrateDb = (db: DbSchema): void => {
-  Object.entries(db.users).forEach(([id, u]) => {
-    if ((u.kind as string) === 'partner') delete db.users[id];
-  });
-  promotersOf(db).forEach((u) =>
-    db.data[u.id]?.savedOffers.forEach((s) => {
-      const offer = getOffer(s.offerId);
-      if (offer) issueTag(db, u.id, offer);
-    }),
-  );
-};
-
-/** Демо-база создаётся при первом запуске */
-export const ensureSeed = (): void => {
-  if (!Object.keys(readDb().users).length) replaceDb(buildDemoDb());
-  else writeDb(migrateDb);
-};
-
 const makeReferralCode = (): string => {
   const db = readDb();
   let code = '';
@@ -52,6 +32,15 @@ const makeReferralCode = (): string => {
     code = `TH${Math.floor(Math.random() * 900000 + 100000)}`;
   } while (Object.values(db.users).some((u) => u.referralCode === code));
   return code;
+};
+
+const createUser = (p: Omit<User, 'role' | 'totalEarnings' | 'referralCode' | 'createdAt'>): User => {
+  const user: User = { ...p, role: 'promoter', totalEarnings: 0, referralCode: makeReferralCode(), createdAt: new Date().toISOString() };
+  writeDb((db) => {
+    db.users[user.id] = user;
+    if (user.kind === 'promoter') db.data[user.id] = emptyUserData();
+  });
+  return user;
 };
 
 const requireUser = (...kinds: AccountKind[]): User => {
@@ -170,22 +159,13 @@ export const api = {
       let user = Object.values(fresh().users).find((u) => u.telegramId === tg.user.id);
       if (user && user.kind !== 'promoter') throw new ApiError('Этот Telegram привязан к другой роли. Войдите через её вход');
       if (!user) {
-        user = {
+        user = createUser({
           id: uid('u_'),
           kind: 'promoter',
           name: [tg.user.first_name, tg.user.last_name].filter(Boolean).join(' '),
-          role: 'promoter',
-          totalEarnings: 0,
-          referralCode: makeReferralCode(),
           mentorId: tg.inviteRef ? inviterOf(tg.inviteRef)?.id : undefined,
           telegramId: tg.user.id,
           telegramUsername: tg.user.username,
-          createdAt: new Date().toISOString(),
-        };
-        const created = user;
-        writeDb((db) => {
-          db.users[created.id] = created;
-          db.data[created.id] = emptyUserData();
         });
       }
       writeSession({ token: randomToken(), userId: user.id, createdAt: new Date().toISOString() });
@@ -201,13 +181,15 @@ export const api = {
       return user;
     },
 
-    /** Демо-режим вне Telegram: вход готовым тестовым профилем */
-    async loginDemo(userId: string, kind: AccountKind): Promise<User> {
+    /** Вход в обычном браузере, пока нет сервера: у каждой роли один аккаунт, он создаётся пустым при первом входе */
+    async loginBrowser(kind: AccountKind): Promise<User> {
       await delay(400);
-      const user = fresh().users[userId];
-      if (!user || user.kind !== kind) throw new ApiError('Демо-профиль не найден');
-      writeSession({ token: randomToken(), userId, createdAt: new Date().toISOString() });
-      return kind === 'promoter' ? buildView(readDb(), userId).user : user;
+      const id = `browser_${kind}`;
+      if (!fresh().users[id]) {
+        createUser({ id, kind, name: kind === 'admin' ? 'Администратор' : 'Промоутер' });
+      }
+      writeSession({ token: randomToken(), userId: id, createdAt: new Date().toISOString() });
+      return kind === 'promoter' ? buildView(readDb(), id).user : readDb().users[id];
     },
 
     /** GET /api/invite/:ref — кто пригласил (для стартового экрана) */
@@ -245,18 +227,6 @@ export const api = {
       return buildView(readDb(), user.id);
     },
 
-    /** POST /api/me/sync — подтянуть свежую статистику трекера */
-    async sync(minHours = 0): Promise<{ user: User; data: AppData; newClicks: number; newBookings: Booking[] }> {
-      await delay(minHours > 0 ? 700 : 150);
-      const { user, data } = me();
-      const { data: next, newClicks, newBookings } = simulateActivity(user, data, readDb().bookings, (id) => tagOf(readDb(), user.id, id), minHours);
-      const db = writeDb((d) => {
-        d.bookings.push(...newBookings);
-        d.data[user.id] = next;
-      });
-      return { ...buildView(db, user.id), newClicks, newBookings };
-    },
-
     /** PATCH /api/me */
     async updateProfile(patch: { name: string }): Promise<User> {
       await delay(300);
@@ -281,24 +251,6 @@ export const api = {
     async markTourDone(): Promise<AppData> {
       const { user, data } = me();
       return save(user.id, { ...data, tourDone: true });
-    },
-
-    /** Вернуть демо-базу в исходное состояние (все роли, заявки и выплаты) */
-    async resetDemo(): Promise<void> {
-      await delay(500);
-      const { user, data } = me();
-      const demo = buildDemoDb();
-      // аккаунт из настоящего Telegram в демо-базе не описан: оставляем его с пустой историей
-      if (!demo.users[user.id]) {
-        demo.users[user.id] = user;
-        demo.data[user.id] = { ...emptyUserData(), settings: data.settings };
-      }
-      demo.data[user.id].tourDone = data.tourDone;
-      // офферы, добавленные админом, сохраняем
-      const { offers, offerEdits } = readDb();
-      demo.offers = offers;
-      demo.offerEdits = offerEdits;
-      replaceDb(demo);
     },
 
     /** POST /api/me/payouts — заявка на вывод */
@@ -369,7 +321,7 @@ export const api = {
 
     /**
      * POST /api/bookings/:id/prepayment — шаг 1: предоплата пришла.
-     * Оба шага на сервере вызовет мини-апп партнёра. Пока его нет, в демо их отмечает админ.
+     * Оба шага на сервере вызовет мини-апп партнёра. Пока его нет, их отмечает админ.
      */
     async confirmPrepayment(id: string): Promise<Booking> {
       await delay(300);

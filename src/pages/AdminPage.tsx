@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCheck, LogOut, Search } from 'lucide-react';
+import { AlertTriangle, CheckCheck, LogOut, Search, Users } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Logo } from '@/components/ui/Logo';
@@ -232,9 +232,9 @@ const BookingsTab = ({ onlyReview }: { onlyReview: boolean }) => {
   if (!all) return <CardSkeleton lines={4} />;
   return (
     <div className="space-y-3">
-      {!onlyReview && (
+      {!onlyReview && all.length > 0 && (
         <>
-          <p className="px-1 text-xs text-muted">Пока мини-аппы партнёров не подключены, заявки имитируются, а статусы отмечаете вы.</p>
+          <p className="px-1 text-xs text-muted">Пока мини-аппы партнёров не подключены, статусы заявок отмечаете вы.</p>
           <select
             value={offerId}
             onChange={(e) => setOfferId(e.target.value)}
@@ -263,8 +263,8 @@ const BookingsTab = ({ onlyReview }: { onlyReview: boolean }) => {
       {!list.length && (
         <EmptyState
           icon={<CheckCheck className="h-9 w-9" />}
-          title={onlyReview ? 'Расхождений нет' : 'Заявок не нашлось'}
-          text={onlyReview ? 'Сюда попадают заявки, где партнёр и клиент говорят разное' : 'Измените бизнес или запрос'}
+          title={onlyReview ? 'Расхождений нет' : all.length ? 'Заявок не нашлось' : 'Заявок пока нет'}
+          text={onlyReview ? 'Сюда попадают заявки, где партнёр и клиент говорят разное' : all.length ? 'Измените бизнес или запрос' : 'Они появятся, когда клиенты начнут записываться по ссылкам промоутеров'}
         />
       )}
       {list.map(({ booking: b, split }) => (
@@ -317,6 +317,7 @@ const PeopleTab = () => {
   const { value: list } = usePolled(() => api.admin.promoters(), []);
   const [openId, setOpenId] = useState<string | null>(null);
   if (!list) return <CardSkeleton lines={4} />;
+  if (!list.length) return <EmptyState icon={<Users className="h-9 w-9" />} title="Промоутеров пока нет" text="Промоутер появится здесь после первого входа в хаб" />;
   return (
     <>
       <div className="divide-y divide-white/5 overflow-hidden surface rounded-3xl">

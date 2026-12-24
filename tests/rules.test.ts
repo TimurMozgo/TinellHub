@@ -1,4 +1,5 @@
-import './setup';
+import { SHIPPED_OFFERS } from './setup';
+import { buildTeamDb } from './fixtures';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { configError, editedOffer } from '@/data/config';
@@ -7,10 +8,9 @@ import { careerStatus, monthOf, replayCareer, uplineOf, type Person, type Sale }
 import { FULL, splitSale } from '@/services/commission';
 import { diffFromBase, editFromForm, makeOfferRow, validateOffer } from '@/services/offerForm';
 import { allSales, balanceOf, buildView, promotersOf, replayOf, splitForBooking } from '@/services/ledger';
-import { migrateDb } from '@/services/api';
+import { api } from '@/services/api';
+import { dropOldDemoDb, readDb } from '@/services/db';
 import { appLinkError, inviteLinkFor, tagLink } from '@/services/links';
-import { buildDemoDb } from '@/services/seed';
-import { simulateActivity } from '@/services/simulation';
 import { issueTag, tagOf } from '@/services/tags';
 import { bookingAlerts } from '@/services/survey';
 import type { Booking } from '@/types';
@@ -25,6 +25,46 @@ const times = (id: string, month: string, k: number) => Array.from({ length: k }
 const at = (ymd: string) => new Date(`${ymd}T12:00:00`);
 
 test('сетка в data.js сходится', () => assert.equal(configError(), null));
+
+test('чистый старт: в data.js нет офферов, в базе нет людей и заявок', () => {
+  assert.equal(SHIPPED_OFFERS, 0);
+  const { users, bookings, payouts, offers, tags } = readDb();
+  assert.deepEqual([users, bookings, payouts, offers, tags], [{}, [], [], [], {}]);
+});
+
+test('первый оффер: админ добавил, он записан в базу, промоутер сохранил и получил свою метку', async () => {
+  const form = { title: 'Прыжок', description: 'Прыжок с парашютом', priceUah: '4500', commissionPercent: '12,5', link: 't.me/some_bot/app', imageUrl: '' };
+  await assert.rejects(api.admin.saveOffer(form));
+  await api.auth.loginBrowser('admin');
+  const saved = await api.admin.saveOffer(form);
+  const stored = JSON.parse(localStorage.getItem('tinel-hub-db-v4')!).offers;
+  assert.equal(stored.length, 1);
+  assert.deepEqual([stored[0].id, stored[0].title, stored[0].priceUah, stored[0].commissionPercent, stored[0].link], [saved.id, 'Прыжок', 4500, 12.5, 'https://t.me/some_bot/app']);
+
+  await api.auth.loginBrowser('promoter');
+  await assert.rejects(api.admin.saveOffer(form));
+  assert.equal((await api.offers.list())[0].id, saved.id);
+  const { savedOffers, balance, team } = await api.folder.save(saved.id);
+  assert.equal(savedOffers[0].link, `https://t.me/some_bot/app?startapp=${savedOffers[0].tag!.code}`);
+  assert.deepEqual([balance.earned, team.length], [0, 0]);
+
+  await api.auth.loginBrowser('admin');
+  await api.admin.setOfferActive(saved.id, false);
+  assert.equal((await api.offers.list())[0].isActive, false);
+  // повторный вход не создаёт второй аккаунт
+  assert.equal(Object.keys(readDb().users).length, 2);
+  assert.equal((await api.admin.promoters()).length, 1);
+});
+
+test('старая демо-база удаляется, база со своими офферами остаётся', () => {
+  const key = 'tinel-hub-db-v3';
+  localStorage.setItem(key, JSON.stringify({ version: 3, offers: [{ id: 'mine' }] }));
+  dropOldDemoDb();
+  assert.ok(localStorage.getItem(key));
+  localStorage.setItem(key, JSON.stringify({ version: 3, offers: [] }));
+  dropOldDemoDb();
+  assert.equal(localStorage.getItem(key), null);
+});
 
 test('сумма долей всегда равна комиссии оффера, в любой комбинации получателей', () => {
   for (const check of [1, 33, 999, 1250, 10000, 123457])
@@ -123,16 +163,16 @@ test('приглашения по кругу не вешают расчёт', ()
 });
 
 for (const day of ['2026-12-22T11:00:00', '2027-01-01T00:20:00', '2027-01-01T09:00:00', '2027-03-31T23:00:00']) {
-  test(`демо-база на ${day}`, () => {
+  test(`команда на ${day}`, () => {
     const now = new Date(day);
-    const db = buildDemoDb(now);
+    const db = buildTeamDb(now);
     const r = replayOf(db, now);
     const role = (id: string) => r.roleIn(id, r.current);
-    assert.equal(role('demo_oleg'), 'manager');
-    assert.equal(role('demo_timur'), 'leader');
-    assert.equal(role('demo_vanya'), 'consultant');
-    assert.equal(role('demo_sveta'), 'promoter');
-    assert.equal(r.salesIn('demo_sveta', r.current), 2);
+    assert.equal(role('oleg'), 'manager');
+    assert.equal(role('timur'), 'leader');
+    assert.equal(role('vanya'), 'consultant');
+    assert.equal(role('sveta'), 'promoter');
+    assert.equal(r.salesIn('sveta', r.current), 2);
     const sales = allSales(db);
     const views = promotersOf(db).map((u) => buildView(db, u.id, now));
     // весь доход людей вместе не превышает 5% + 1% + 1% оборота
@@ -140,15 +180,15 @@ for (const day of ['2026-12-22T11:00:00', '2027-01-01T00:20:00', '2027-01-01T09:
     assert.ok(income <= sales.reduce((a, s) => a + s.check, 0) * 0.07 + 0.01);
     for (const v of views) assert.ok(v.data.balance.available >= 0, v.user.name);
     for (const s of sales) assert.ok(new Date(s.createdAt) <= now);
-    const timur = views.find((v) => v.user.id === 'demo_timur')!.data;
+    const timur = views.find((v) => v.user.id === 'timur')!.data;
     // со Светы (2 продажи) доход ждёт, с Вани идёт
-    assert.equal(timur.team.find((t) => t.id === 'demo_sveta')!.monthIncome, 0);
-    assert.ok(timur.team.find((t) => t.id === 'demo_vanya')!.monthIncome > 0);
+    assert.equal(timur.team.find((t) => t.id === 'sveta')!.monthIncome, 0);
+    assert.ok(timur.team.find((t) => t.id === 'vanya')!.monthIncome > 0);
     assert.ok(timur.balance.waiting > 0);
     // третья продажа Светы включает доход со всех трёх
-    const sv = sales.filter((s) => s.sellerId === 'demo_sveta' && monthOf(s.createdAt) === r.current);
-    db.data.demo_sveta.transactions.push({ ...db.data.demo_sveta.transactions[0], id: 'third', check: 1000, amount: 50, createdAt: now.toISOString() });
-    const after = buildView(db, 'demo_timur', now).data.team.find((t) => t.id === 'demo_sveta')!;
+    const sv = sales.filter((s) => s.sellerId === 'sveta' && monthOf(s.createdAt) === r.current);
+    db.data.sveta.transactions.push({ ...db.data.sveta.transactions[0], id: 'third', check: 1000, amount: 50, createdAt: now.toISOString() });
+    const after = buildView(db, 'timur', now).data.team.find((t) => t.id === 'sveta')!;
     assert.equal(after.role, 'consultant');
     assert.equal(Math.round(after.monthIncome * 100), sv.reduce((a, s) => a + s.check, 0) + 1000);
     for (const b of db.bookings) {
@@ -194,14 +234,13 @@ test('проверка карты и IBAN', () => {
 });
 
 test('метка: своя у каждой пары, годится для startapp и не меняется при повторной выдаче', () => {
-  const db = buildDemoDb(at('2026-12-22'));
+  const db = buildTeamDb(at('2026-12-22'));
   const codes = Object.values(db.tags).map((t) => t.code);
   assert.equal(new Set(codes).size, codes.length);
   assert.ok(codes.every((c) => /^[A-Za-z0-9_-]{1,64}$/.test(c)));
   for (const u of promotersOf(db)) for (const s of db.data[u.id].savedOffers) assert.ok(tagOf(db, u.id, s.offerId), `${u.id} ${s.offerId}`);
-  const tag = tagOf(db, 'demo_denis', 'autoservice')!;
-  assert.equal(issueTag(db, 'demo_denis', baseOffer('autoservice')!), tag);
-  assert.equal(tag.status, 'blocked');
+  const tag = tagOf(db, 'denis', 'quad')!;
+  assert.equal(issueTag(db, 'denis', baseOffer('quad')!), tag);
 });
 
 test('ссылка с меткой: мини-апп, сайт и оффер без адреса', () => {
@@ -222,10 +261,10 @@ test('ссылка с меткой: мини-апп, сайт и оффер бе
 
 test('заморозка метки: деньги уходят из доступных, остальные метки не страдают, снятие возвращает', () => {
   const now = at('2026-12-22');
-  const db = buildDemoDb(now);
-  const view = () => buildView(db, 'demo_timur', now).data;
+  const db = buildTeamDb(now);
+  const view = () => buildView(db, 'timur', now).data;
   const before = view();
-  const tag = tagOf(db, 'demo_timur', 'fitness')!;
+  const tag = tagOf(db, 'timur', 'fitness')!;
   Object.assign(tag, { status: 'blocked', frozen: true });
   const after = view();
   const total = (b: typeof before.balance) => Math.round((b.pending + b.available + b.frozen + b.inPayout + b.paid) * 100);
@@ -235,7 +274,7 @@ test('заморозка метки: деньги уходят из доступ
   assert.ok(after.transactions.every((t) => (t.status === 'frozen') === (t.kind === 'sale' && t.offerId === 'fitness')));
   assert.equal(after.savedOffers.find((s) => s.offerId === 'barber')!.tag!.status, 'active');
   // доход наставника с этих продаж не замораживается
-  assert.equal(buildView(db, 'demo_oleg', now).data.balance.frozen, 0);
+  assert.equal(buildView(db, 'oleg', now).data.balance.frozen, 0);
   Object.assign(tag, { status: 'active', frozen: false });
   assert.deepEqual(view().balance, before.balance);
 });
@@ -245,28 +284,6 @@ test('заморозку нельзя обойти выводом: выплач�
   const paid = { id: 'p', number: '', userId: '', userName: '', amount: 800, method: 'card' as const, requisites: '', status: 'paid' as const, createdAt: '', updatedAt: '' };
   const b = balanceOf([tx('available', 500), tx('frozen', 1000)], [paid]);
   assert.deepEqual([b.available, b.frozen], [0, 700]);
-});
-
-test('по отключённой метке заявки и переходы не приходят, по остальным приходят', () => {
-  const db = buildDemoDb(at('2026-12-22'));
-  const user = db.users.demo_timur;
-  tagOf(db, user.id, 'barber')!.status = 'paused';
-  const data = { ...db.data.demo_timur, lastSyncAt: new Date(Date.now() - 72 * 3_600_000).toISOString() };
-  const clicks = (d: typeof data, id: string) => d.savedOffers.find((s) => s.offerId === id)!.clicks;
-  const r = simulateActivity(user, data, db.bookings, (id) => tagOf(db, user.id, id));
-  assert.equal(clicks(r.data, 'barber'), clicks(data, 'barber'));
-  assert.ok(r.newClicks > 0);
-  assert.ok(r.newBookings.every((b) => b.offerId !== 'barber' && b.tagCode === tagOf(db, user.id, b.offerId)!.code));
-});
-
-test('база прошлой версии: метки появляются, кабинеты партнёров исчезают', () => {
-  const db = buildDemoDb(at('2026-12-22'));
-  const codes = Object.keys(db.tags).sort();
-  db.tags = {};
-  db.users.partner_quad = { ...db.users.admin, id: 'partner_quad', kind: 'partner' as 'admin' };
-  migrateDb(db);
-  assert.deepEqual(Object.keys(db.tags).sort(), codes);
-  assert.equal(db.users.partner_quad, undefined);
 });
 
 test('слабое устройство: класс из Telegram важнее памяти и ядер', () => {

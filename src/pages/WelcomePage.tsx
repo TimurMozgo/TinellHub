@@ -7,7 +7,6 @@ import { allOffers } from '@/data/offers';
 import { getWebApp, haptic } from '@/lib/telegram';
 import { api } from '@/services/api';
 import { sellerRange } from '@/services/calc';
-import { DEMO_PROMOTER, DEMO_PROMOTERS } from '@/services/seed';
 import { pendingInvite, useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 
@@ -35,7 +34,6 @@ export const WelcomePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/offers';
-  const [demoId, setDemoId] = useState(DEMO_PROMOTER);
   const [loading, setLoading] = useState(false);
   const [inviter, setInviter] = useState<string | null>(null);
   const inTelegram = !!getWebApp();
@@ -48,7 +46,7 @@ export const WelcomePage = () => {
   const onLogin = async () => {
     setLoading(true);
     try {
-      await login('promoter', demoId);
+      await login('promoter');
       haptic('success');
       navigate(from, { replace: true });
     } catch (e) {
@@ -116,22 +114,6 @@ export const WelcomePage = () => {
               Вас пригласил <span className="font-bold text-cyan">{inviter}</span>
             </p>
           )}
-          {!inTelegram && (
-            <label className="mb-3 block">
-              <span className="mb-1.5 block text-xs font-semibold text-muted">Демо-профиль, под которым войти</span>
-              <select
-                value={demoId}
-                onChange={(e) => setDemoId(e.target.value)}
-                className="h-12 w-full rounded-2xl border border-line bg-card px-3 text-[15px] font-semibold text-white outline-none focus:border-cyan/60"
-              >
-                {DEMO_PROMOTERS.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <Button
             block
             size="lg"
@@ -140,12 +122,12 @@ export const WelcomePage = () => {
             icon={<Send className="h-5 w-5" />}
             className="!text-white [--edge:#14699B] [--face:linear-gradient(#2AABEE,#2AABEE)] [--glow:rgba(42,171,238,0.35)]"
           >
-            Войти через Telegram
+            {inTelegram ? 'Войти через Telegram' : 'Войти'}
           </Button>
           <p className="mt-3 text-center text-xs leading-relaxed text-muted">
             {inTelegram
               ? 'Без паролей и регистрации: профиль берётся из вашего Telegram'
-              : 'Демо-режим: вне Telegram откроется выбранный профиль'}
+              : 'Вы не в Telegram: откроется аккаунт промоутера, который хранится только в этом браузере'}
           </p>
           <p className="mt-5 flex justify-center gap-5 text-xs">
             <Link to="/admin/login" className="inline-flex items-center gap-1 py-1 font-semibold text-white/70 hover:text-cyan">

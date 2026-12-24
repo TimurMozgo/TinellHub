@@ -112,7 +112,7 @@ export const BookingsPanel = () => {
         </div>
       )}
 
-      <p className="mt-6 text-center text-xs text-muted">Статусы приходят из мини-аппа партнёра. Пока это демо, заявки имитируются.</p>
+      <p className="mt-6 text-center text-xs text-muted">Статусы приходят из мини-аппа партнёра.</p>
     </div>
   );
 };

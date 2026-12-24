@@ -4,7 +4,7 @@ import { App } from './App';
 import { configError, DATA_LOADED } from './data/config';
 import { markWeakDevice } from './lib/device';
 import { prepareTelegramLaunch } from './lib/telegram';
-import { ensureSeed } from './services/api';
+import { dropOldDemoDb } from './services/db';
 import './index.css';
 
 markWeakDevice();
@@ -30,7 +30,7 @@ if (!DATA_LOADED) {
     </div>,
   );
 } else {
-  ensureSeed();
+  dropOldDemoDb();
   prepareTelegramLaunch().then(() =>
     root.render(
       <StrictMode>

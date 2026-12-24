@@ -67,7 +67,7 @@ export const BookingStatusBadge = ({ status, className }: { status: BookingStatu
   </span>
 );
 
-export const PAYOUT_STATUS: Record<PayoutStatus, { label: string; cls: string }> = {
+const PAYOUT_STATUS: Record<PayoutStatus, { label: string; cls: string }> = {
   requested: { label: 'Запрошена', cls: 'bg-warn/10 text-warn border-warn/30' },
   processing: { label: 'В обработке', cls: 'bg-electric/10 text-[#6BA6FF] border-electric/30' },
   paid: { label: 'Выплачена', cls: 'bg-profit/10 text-profit border-profit/30' },

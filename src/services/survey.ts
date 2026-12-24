@@ -2,12 +2,12 @@ import { SURVEY } from '@/data/config';
 import { formatMoney } from '@/lib/format';
 import type { Booking } from '@/types';
 
-export const restOf = (b: Booking): number => Math.max(0, (b.finalAmount ?? b.total) - b.prepayment);
+const restOf = (b: Booking): number => Math.max(0, (b.finalAmount ?? b.total) - b.prepayment);
 
-export const surveyOpensAt = (b: Booking): number => new Date(b.visitAt).getTime() + SURVEY.delayHours * 3_600_000;
+const surveyOpensAt = (b: Booking): number => new Date(b.visitAt).getTime() + SURVEY.delayHours * 3_600_000;
 
 /** Опрос приходит через несколько часов после времени записи, даже если партнёр ничего не отметил */
-export const surveyIsOpen = (b: Booking, now = Date.now()): boolean => now >= surveyOpensAt(b) || b.status === 'done';
+const surveyIsOpen = (b: Booking, now = Date.now()): boolean => now >= surveyOpensAt(b) || b.status === 'done';
 
 /** События по заявкам для точки в меню: новая заявка и опрос, на который клиент ещё не ответил */
 export const bookingAlerts = (bookings: Booking[], now = Date.now()): string[] =>

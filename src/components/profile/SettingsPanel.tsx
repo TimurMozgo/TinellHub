@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, GraduationCap, LogOut, RotateCcw, Smartphone } from 'lucide-react';
+import { Bell, ChevronRight, GraduationCap, LogOut, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -9,26 +9,22 @@ import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTourStore } from '@/store/tourStore';
 
-/** Уведомления, демо-данные и выход: плашка в кабинете */
+/** Уведомления, обучение и выход: плашка в кабинете */
 export const SettingsPanel = () => {
   const logout = useAuthStore((s) => s.logout);
-  const { data, updateSettings, resetData, clear } = useAppStore();
+  const { data, updateSettings, clear } = useAppStore();
   const startTour = useTourStore((s) => s.start);
   const navigate = useNavigate();
-  const [confirm, setConfirm] = useState<'logout' | 'reset' | null>(null);
+  const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const onConfirm = async () => {
     setBusy(true);
-    if (confirm === 'logout') {
-      await logout();
-      clear();
-      navigate('/login', { replace: true });
-    } else if (confirm === 'reset') {
-      await resetData();
-    }
+    await logout();
+    clear();
+    navigate('/login', { replace: true });
     setBusy(false);
-    setConfirm(null);
+    setConfirm(false);
   };
 
   return (
@@ -58,32 +54,22 @@ export const SettingsPanel = () => {
           </div>
           <ChevronRight className="h-4 w-4 text-muted" />
         </button>
-        <button onClick={() => setConfirm('reset')} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-white/5">
-          <RotateCcw className="h-5 w-5 text-warn" />
-          <div className="flex-1">
-            <p className="text-sm font-semibold">Вернуть демо-данные</p>
-            <p className="text-xs text-muted">Заявки, команда и выплаты станут как при первом запуске</p>
-          </div>
-          <ChevronRight className="h-4 w-4 text-muted" />
-        </button>
       </Card>
 
-      <Button block size="lg" variant="danger" className="mt-4" icon={<LogOut className="h-5 w-5" />} onClick={() => setConfirm('logout')}>
+      <Button block size="lg" variant="danger" className="mt-4" icon={<LogOut className="h-5 w-5" />} onClick={() => setConfirm(true)}>
         Выйти из аккаунта
       </Button>
 
-      <BottomSheet open={!!confirm} onClose={() => setConfirm(null)} title={confirm === 'logout' ? 'Выйти из аккаунта?' : 'Вернуть демо-данные?'}>
+      <BottomSheet open={confirm} onClose={() => setConfirm(false)} title="Выйти из аккаунта?">
         <p className="text-sm text-muted">
-          {confirm === 'logout'
-            ? 'Данные сохранятся на этом устройстве — вы сможете войти снова в любой момент.'
-            : 'Все изменения во всех кабинетах пропадут: заявки, выплаты, опросы. Действие нельзя отменить.'}
+          Данные сохранятся на этом устройстве — вы сможете войти снова в любой момент.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => setConfirm(null)}>
+          <Button variant="secondary" onClick={() => setConfirm(false)}>
             Отмена
           </Button>
           <Button variant="danger" loading={busy} onClick={onConfirm}>
-            {confirm === 'logout' ? 'Выйти' : 'Вернуть'}
+            Выйти
           </Button>
         </div>
       </BottomSheet>

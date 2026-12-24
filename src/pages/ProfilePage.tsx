@@ -105,7 +105,7 @@ export const ProfilePage = () => {
           );
         })}
       </nav>
-      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.4.0</p>
+      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.5.0</p>
 
       <BottomSheet open={!!current} onClose={close} title={section?.title}>
         {section && <section.Panel key={section.path} />}

@@ -1,4 +1,4 @@
-/** Случайный токен сессии для мок-слоя */
+/** Случайный токен сессии */
 export const randomToken = (): string => {
   const a = new Uint8Array(24);
   crypto.getRandomValues(a);

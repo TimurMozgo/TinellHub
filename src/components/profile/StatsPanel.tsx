@@ -35,7 +35,7 @@ const StatsSkeleton = () => (
 
 /** Статистика заработка: плашка в кабинете */
 export const StatsPanel = () => {
-  const { data, dataLoading, syncing, sync } = useAppStore();
+  const { data, dataLoading, refreshing, refresh } = useAppStore();
   const [period, setPeriod] = useState<Period>('30d');
 
   const kpi = useMemo(() => (data ? computeKpi(data) : null), [data]);
@@ -55,12 +55,12 @@ export const StatsPanel = () => {
             <div className="relative flex items-center justify-between">
               <p className="text-sm font-semibold text-muted">Общий заработок</p>
               <button
-                onClick={() => sync(true)}
-                disabled={syncing}
+                onClick={refresh}
+                disabled={refreshing}
                 className="-mr-2 -mt-2 flex h-10 w-10 items-center justify-center rounded-2xl border border-line bg-black/20 text-cyan transition-colors hover:border-cyan/40 disabled:opacity-60"
                 aria-label="Обновить статистику"
               >
-                <RefreshCw className={cn('h-4 w-4', syncing && 'animate-spin')} />
+                <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
               </button>
             </div>
             <p className="mt-1 font-num text-[40px] font-extrabold leading-none tracking-tight">{formatMoney(kpi.totalEarnings)}</p>

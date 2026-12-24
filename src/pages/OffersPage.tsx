@@ -1,5 +1,5 @@
 import { sellerRange } from '@/services/calc';
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search, SearchX, X } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, LayoutGrid, Search, SearchX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { OfferCard } from '@/components/offers/OfferCard';
@@ -40,11 +40,11 @@ export const OffersPage = () => {
       });
   }, [offers, query, category, sort]);
 
-  const loading = offersLoading || !offers.length || !data;
+  const loading = offersLoading || !data;
 
   return (
     <div>
-      <PageHeader title="Офферы" subtitle={loading ? 'Загрузка…' : `${offers.filter((o) => o.isActive).length} в каталоге · ${sellerRange(offers)} с каждой продажи`} />
+      <PageHeader title="Офферы" subtitle={loading ? 'Загрузка…' : !offers.length ? 'Каталог пока пуст' : `${offers.filter((o) => o.isActive).length} в каталоге · ${sellerRange(offers)} с каждой продажи`} />
       {/* в обучении поиск не липнет к верху, иначе он закрыл бы обведённую карточку */}
       <div className={cn('-mx-4 px-4 pb-3 pt-1', !touring && 'glass-header sticky top-0 z-20')}>
         <div className="flex gap-2">
@@ -91,6 +91,10 @@ export const OffersPage = () => {
       <div className="mt-2 space-y-3">
         {loading ? (
           [0, 1, 2].map((i) => <CardSkeleton key={i} />)
+        ) : !offers.length ? (
+          <div data-tour="offers-empty">
+            <EmptyState icon={<LayoutGrid className="h-9 w-9" />} title="Офферов пока нет" text="Они появятся здесь, как только администратор добавит первый" />
+          </div>
         ) : list.length === 0 ? (
           <EmptyState
             icon={<SearchX className="h-9 w-9" />}

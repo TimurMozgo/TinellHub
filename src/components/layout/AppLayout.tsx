@@ -17,21 +17,15 @@ export const AppLayout = () => {
   if (last.current.screen !== screen) last.current = { screen, index, from: index === last.current.index ? '0px' : index > last.current.index ? '28px' : '-28px' };
   const loadData = useAppStore((s) => s.loadData);
   const loadOffers = useAppStore((s) => s.loadOffers);
-  const sync = useAppStore((s) => s.sync);
   const pull = useAppStore((s) => s.pull);
 
   useEffect(() => {
     loadOffers();
     loadData();
-    // Фоновая синхронизация трекера раз в минуту, пока приложение открыто
-    const id = setInterval(() => sync(false), 60_000);
     // Ранг, баланс и выплаты зависят от заявок, команды и админа — подхватываем их изменения
     const live = setInterval(pull, 5_000);
-    return () => {
-      clearInterval(id);
-      clearInterval(live);
-    };
-  }, [loadData, loadOffers, sync, pull]);
+    return () => clearInterval(live);
+  }, [loadData, loadOffers, pull]);
 
   useLayoutEffect(() => {
     window.scrollTo({ top: 0 });

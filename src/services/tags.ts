@@ -14,7 +14,7 @@ const keyOf = (userId: string, offerId: string): string => `${userId}:${offerId}
 export const tagOf = (db: DbSchema, userId: string, offerId: string): Tag | undefined => db.tags[keyOf(userId, offerId)];
 
 /** Код только из латиницы, цифр и «_»: другие знаки Telegram в startapp не принимает */
-export const makeTagCode = (userId: string, offer: Offer, taken: Set<string>): string => {
+const makeTagCode = (userId: string, offer: Offer, taken: Set<string>): string => {
   let code = '';
   // Перебираем номер попытки, пока код не станет уникальным. На сервере вместо хэша должен быть случайный код
   for (let n = 0; !code || taken.has(code); n++) {
@@ -39,9 +39,6 @@ export const issueTag = (db: DbSchema, userId: string, offer: Offer, now = new D
   db.tags[keyOf(userId, offer.id)] = tag;
   return tag;
 };
-
-/** Метка принимает заявки. Пауза и блокировка закрывают приём, остальные метки работают */
-export const tagAccepts = (tag?: Tag): boolean => !tag || tag.status === 'active';
 
 export interface TagCounters {
   clicks: number;
