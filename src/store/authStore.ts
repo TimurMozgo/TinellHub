@@ -38,7 +38,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   status: 'idle',
   bootstrap: async () => {
     set({ status: 'checking' });
-    const user = await api.auth.me();
+    const user = await api.auth.me(getWebApp()?.initDataUnsafe.user);
     set({ user, status: user ? 'authenticated' : 'guest' });
   },
   login: async (kind) => {

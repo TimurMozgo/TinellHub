@@ -96,6 +96,7 @@ const teamOf = (db: DbSchema, r: Replay, sales: Sale[], network: Transaction[], 
       out.push({
         id,
         name: u.name,
+        photoUrl: u.photoUrl,
         role: r.roleIn(id, r.current),
         joinedAt: u.createdAt,
         level,

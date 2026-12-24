@@ -33,7 +33,7 @@ export const TeamList = ({ team, myRole }: { team: TeamMember[]; myRole: Role })
         const note = incomeNote(p, myRole);
         return (
           <div key={p.id} className={cn('flex items-start gap-3 px-4 py-3', i > 0 && 'border-t border-white/5')} style={{ paddingLeft: 16 + Math.min(p.level - 1, 3) * 18 }}>
-            <Avatar name={p.name} size={p.level === 1 ? 38 : 30} />
+            <Avatar name={p.name} photo={p.photoUrl} size={p.level === 1 ? 38 : 30} />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="truncate text-sm font-bold">{p.name}</p>

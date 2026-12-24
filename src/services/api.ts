@@ -3,6 +3,7 @@ import { allOffers, baseOffer, getOffer } from '@/data/offers';
 import { roleIndex } from '@/data/ranks';
 import { randomToken } from '@/lib/crypto';
 import { uid } from '@/lib/random';
+import type { TelegramUser } from '@/lib/telegram';
 import { normalizeCard, normalizeIban, validateCard, validateIban } from '@/lib/validation';
 import type { AccountKind, AppData, Booking, Offer, Payout, PayoutMethod, SavedOffer, Tag, TagStatus, User, UserData, UserSettings } from '@/types';
 import { completeBooking } from './bookings';
@@ -40,6 +41,22 @@ const createUser = (p: Omit<User, 'role' | 'totalEarnings' | 'referralCode' | 'c
     db.users[user.id] = user;
     if (user.kind === 'promoter') db.data[user.id] = emptyUserData();
   });
+  return user;
+};
+
+/** Имя, ник и фото всегда берутся из Telegram, в самом хабе их поменять нельзя */
+const profileFrom = (t: TelegramUser): Pick<User, 'name' | 'telegramUsername' | 'photoUrl'> => ({
+  name: [t.first_name, t.last_name].map((x) => x?.trim()).filter(Boolean).join(' ') || t.username || 'Без имени',
+  telegramUsername: t.username,
+  photoUrl: t.photo_url?.startsWith('https://') ? t.photo_url : undefined,
+});
+
+/** Вне Telegram имени взять неоткуда */
+const BROWSER_NAME: Record<AccountKind, string> = { promoter: 'Гость', admin: 'Администратор' };
+
+const updateUser = (id: string, patch: Partial<User>): User => {
+  const user = { ...fresh().users[id], ...patch };
+  if (JSON.stringify(user) !== JSON.stringify(readDb().users[id])) writeDb((db) => void (db.users[id] = user));
   return user;
 };
 
@@ -139,7 +156,7 @@ export interface AdminSummary {
   payoutsWaiting: number;
 }
 
-export type TelegramLogin = { initData: string; user: { id: number; first_name: string; last_name?: string; username?: string }; inviteRef?: string };
+export type TelegramLogin = { initData: string; user: TelegramUser; inviteRef?: string };
 
 const setEdit = (db: DbSchema, id: string, edit: OfferEdit | undefined): void => {
   if (edit) db.offerEdits[id] = edit;
@@ -158,14 +175,15 @@ export const api = {
       if (!tg.initData) throw new ApiError('Нет данных авторизации Telegram');
       let user = Object.values(fresh().users).find((u) => u.telegramId === tg.user.id);
       if (user && user.kind !== 'promoter') throw new ApiError('Этот Telegram привязан к другой роли. Войдите через её вход');
-      if (!user) {
+      if (user) {
+        updateUser(user.id, profileFrom(tg.user));
+      } else {
         user = createUser({
           id: uid('u_'),
           kind: 'promoter',
-          name: [tg.user.first_name, tg.user.last_name].filter(Boolean).join(' '),
+          ...profileFrom(tg.user),
           mentorId: tg.inviteRef ? inviterOf(tg.inviteRef)?.id : undefined,
           telegramId: tg.user.id,
-          telegramUsername: tg.user.username,
         });
       }
       writeSession({ token: randomToken(), userId: user.id, createdAt: new Date().toISOString() });
@@ -185,9 +203,7 @@ export const api = {
     async loginBrowser(kind: AccountKind): Promise<User> {
       await delay(400);
       const id = `browser_${kind}`;
-      if (!fresh().users[id]) {
-        createUser({ id, kind, name: kind === 'admin' ? 'Администратор' : 'Промоутер' });
-      }
+      if (!fresh().users[id]) createUser({ id, kind, name: BROWSER_NAME[kind] });
       writeSession({ token: randomToken(), userId: id, createdAt: new Date().toISOString() });
       return kind === 'promoter' ? buildView(readDb(), id).user : readDb().users[id];
     },
@@ -197,10 +213,13 @@ export const api = {
       return inviterOf(ref)?.name ?? null;
     },
 
-    /** GET /api/auth/me */
-    async me(): Promise<User | null> {
+    /** GET /api/auth/me — при каждом открытии обновляет имя и фото: в Telegram их могли сменить */
+    async me(tg?: TelegramUser): Promise<User | null> {
       const s = readSession();
-      const user = s ? fresh().users[s.userId] : undefined;
+      let user = s ? fresh().users[s.userId] : undefined;
+      // на этом устройстве открыли хаб из другого аккаунта Telegram: чужой кабинет не показываем
+      if (user && tg && user.telegramId !== tg.id) return null;
+      if (user) user = updateUser(user.id, tg ? profileFrom(tg) : user.telegramId ? {} : { name: BROWSER_NAME[user.kind] });
       return user ? (user.kind === 'promoter' ? buildView(readDb(), user.id).user : user) : null;
     },
 
@@ -225,13 +244,6 @@ export const api = {
     async load(): Promise<{ user: User; data: AppData }> {
       const { user } = me();
       return buildView(readDb(), user.id);
-    },
-
-    /** PATCH /api/me */
-    async updateProfile(patch: { name: string }): Promise<User> {
-      await delay(300);
-      const { user } = me();
-      return buildView(writeDb((db) => void (db.users[user.id] = { ...user, name: patch.name.trim() })), user.id).user;
     },
 
     /** PATCH /api/me/settings */

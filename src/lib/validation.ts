@@ -1,11 +1,3 @@
-export const validateName = (v: string): string | null => {
-  const t = v.trim();
-  if (!t) return 'Укажите имя';
-  if (t.length < 2) return 'Имя слишком короткое';
-  if (t.length > 40) return 'Не более 40 символов';
-  return null;
-};
-
 const digits = (v: string): string => v.replace(/\D/g, '');
 
 /** Контрольная цифра карты (алгоритм Луна) — ловит опечатки до отправки денег */

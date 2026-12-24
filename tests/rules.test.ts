@@ -56,6 +56,22 @@ test('первый оффер: админ добавил, он записан в
   assert.equal((await api.admin.promoters()).length, 1);
 });
 
+test('имя и фото: приходят из Telegram, обновляются при открытии, вручную не меняются', async () => {
+  const user = { id: 777, first_name: 'Иван', last_name: 'Орлов', username: 'ivan', photo_url: 'https://t.me/i/userpic/1.jpg' };
+  const first = await api.auth.loginPromoter({ initData: 'x', user });
+  assert.deepEqual([first.name, first.telegramUsername, first.photoUrl], ['Иван Орлов', 'ivan', user.photo_url]);
+  // сменил имя и убрал фото в Telegram: подтянулось при следующем открытии, аккаунт тот же
+  const next = (await api.auth.me({ id: 777, first_name: 'Пётр' }))!;
+  assert.deepEqual([next.id, next.name, next.photoUrl], [first.id, 'Пётр', undefined]);
+  assert.equal((await api.auth.loginPromoter({ initData: 'x', user })).name, 'Иван Орлов');
+  // другой аккаунт Telegram на том же устройстве чужой кабинет не увидит
+  assert.equal(await api.auth.me({ id: 778, first_name: 'Чужой' }), null);
+  assert.ok(!('updateProfile' in api.me));
+  // вне Telegram
+  assert.equal((await api.auth.loginBrowser('promoter')).name, 'Гость');
+  assert.equal((await api.auth.me())!.name, 'Гость');
+});
+
 test('старая демо-база удаляется, база со своими офферами остаётся', () => {
   const key = 'tinel-hub-db-v3';
   localStorage.setItem(key, JSON.stringify({ version: 3, offers: [{ id: 'mine' }] }));

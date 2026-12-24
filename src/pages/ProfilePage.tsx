@@ -1,4 +1,4 @@
-import { BarChart3, Check, ClipboardList, Link2, Pencil, Settings, Wallet, X, type LucideIcon } from 'lucide-react';
+import { BarChart3, ClipboardList, Link2, Settings, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -14,11 +14,8 @@ import { Card } from '@/components/ui/Card';
 import { cn } from '@/lib/cn';
 import { formatDate, formatMoney } from '@/lib/format';
 import { haptic } from '@/lib/telegram';
-import { validateName } from '@/lib/validation';
-import { api } from '@/services/api';
 import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
-import { toast } from '@/store/toastStore';
 import type { AppData } from '@/types';
 
 interface Section {
@@ -105,7 +102,7 @@ export const ProfilePage = () => {
           );
         })}
       </nav>
-      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.5.0</p>
+      <p className="mt-5 pb-2 text-center text-xs text-muted">TinellHub · версия 1.5.2</p>
 
       <BottomSheet open={!!current} onClose={close} title={section?.title}>
         {section && <section.Panel key={section.path} />}
@@ -114,68 +111,19 @@ export const ProfilePage = () => {
   );
 };
 
+/** Имя и фото приходят из Telegram, здесь их не меняют */
 const UserCard = () => {
-  const { user, setUser } = useAuthStore();
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(user?.name ?? '');
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const user = useAuthStore((s) => s.user);
   if (!user) return null;
-
-  const saveName = async () => {
-    const err = validateName(name);
-    setNameError(err);
-    if (err) return;
-    setSaving(true);
-    const updated = await api.me.updateProfile({ name });
-    setUser(updated);
-    setSaving(false);
-    setEditing(false);
-    toast.success('Имя обновлено');
-  };
 
   return (
     <Card data-tour="user">
       <div className="flex items-center gap-4">
-        <Avatar name={user.name} size={64} className="shrink-0" />
+        <Avatar name={user.name} photo={user.photoUrl} size={64} className="shrink-0" />
         <div className="min-w-0 flex-1">
-          {editing ? (
-            <>
-              <div className="flex items-center gap-2">
-                <input
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    setNameError(null);
-                  }}
-                  autoFocus
-                  className="h-10 w-full min-w-0 flex-1 rounded-xl border border-line bg-bg px-3 text-base font-bold outline-none focus:border-cyan/60"
-                  aria-label="Имя"
-                />
-                <button onClick={saveName} disabled={saving} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-profit/15 text-profit" aria-label="Сохранить">
-                  <Check className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={() => {
-                    setEditing(false);
-                    setName(user.name);
-                    setNameError(null);
-                  }}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-muted"
-                  aria-label="Отмена"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              {nameError && <p className="mt-1.5 text-xs text-danger">{nameError}</p>}
-            </>
-          ) : (
-            <button onClick={() => setEditing(true)} className="flex max-w-full items-center gap-2 text-lg font-extrabold">
-              <span className="truncate">{user.name}</span> <Pencil className="h-4 w-4 shrink-0 text-muted" />
-            </button>
-          )}
+          <p className="truncate text-lg font-extrabold">{user.name}</p>
           <p className="mt-0.5 truncate text-xs text-muted">
-            {user.telegramUsername ? `@${user.telegramUsername}` : 'Профиль Telegram'} · с {formatDate(user.createdAt)}
+            {user.telegramUsername ? `@${user.telegramUsername}` : user.telegramId ? 'Профиль Telegram' : 'Вход без Telegram'} · с {formatDate(user.createdAt)}
           </p>
           <RankBadge role={user.role} className="mt-2" />
         </div>

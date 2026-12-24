@@ -32,6 +32,7 @@ const fade = 'transition-opacity duration-300';
 export const BottomNav = () => {
   const hasAlerts = useAppStore((s) => !!s.data?.alerts.length);
   const name = useAuthStore((s) => s.user?.name ?? '');
+  const photo = useAuthStore((s) => s.user?.photoUrl);
   const { pathname } = useLocation();
   const [tapped, setTapped] = useState<string | null>(null);
   useEffect(() => setTapped(null), [pathname]);
@@ -101,7 +102,7 @@ export const BottomNav = () => {
           className={cn('press relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full', glass)}
         >
           <span className={cn('absolute inset-[3px] rounded-full border-2 border-[#4DA6FF]', fade, !inProfile && 'opacity-0')} />
-          <Avatar name={name} size={48} />
+          <Avatar name={name} photo={photo} size={48} />
           {hasAlerts && <span className="absolute right-1 top-1 h-3 w-3 rounded-full bg-danger ring-2 ring-bg" role="img" aria-label="Есть новое в заявках" />}
         </Link>
       </nav>

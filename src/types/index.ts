@@ -14,6 +14,8 @@ export interface User {
   mentorId?: string;
   telegramId?: number;
   telegramUsername?: string;
+  /** Фото профиля Telegram */
+  photoUrl?: string;
   createdAt: string;
 }
 
@@ -197,6 +199,7 @@ export interface Payout {
 export interface TeamMember {
   id: string;
   name: string;
+  photoUrl?: string;
   role: Role;
   joinedAt: string;
   /** 1 — приглашён лично */
