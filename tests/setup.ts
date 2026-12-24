@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { OfferRow } from '@/data/config';
 
+// Месяц закрывается по киевскому времени, тестовые даты строим в нём же
+process.env.TZ = 'Europe/Kyiv';
+
 // data.js и хранилище рассчитаны на браузер: даём им window и память вместо localStorage
 const w = {} as Window & typeof globalThis;
 const storage = () => {

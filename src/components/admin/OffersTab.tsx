@@ -1,14 +1,16 @@
-import { Banknote, ImagePlus, LayoutGrid, Link2, Pencil, Percent, Plus, Tag } from 'lucide-react';
+import { Banknote, ImagePlus, KeyRound, LayoutGrid, Link2, Pencil, Percent, Plus, Tag } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { OfferImage } from '@/components/offers/OfferImage';
 import { SplitTable } from '@/components/offers/SplitTable';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { CopyField } from '@/components/ui/CopyField';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { CardSkeleton } from '@/components/ui/Skeleton';
+import { HUB_FUNCTION } from '@/data/config';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { usePolled } from '@/lib/useBookingsPoll';
@@ -34,10 +36,16 @@ export const OffersTab = () => {
   const { value: list, refresh } = usePolled(() => api.offers.list(), []);
   const [editing, setEditing] = useState<Offer | 'new' | null>(null);
 
+  const [keyFor, setKeyFor] = useState<Offer | null>(null);
+
   const toggle = async (o: Offer) => {
-    await api.admin.setOfferActive(o.id, !o.isActive);
-    toast.success(o.isActive ? 'Снят с каталога' : 'Снова в каталоге', o.title);
-    await refresh();
+    try {
+      await api.admin.setOfferActive(o.id, !o.isActive);
+      toast.success(o.isActive ? 'Снят с каталога' : 'Снова в каталоге', o.title);
+      await refresh();
+    } catch (e) {
+      toast.error('Не получилось', (e as Error).message);
+    }
   };
 
   const restore = async (o: Offer) => {
@@ -51,7 +59,7 @@ export const OffersTab = () => {
       <Button block size="lg" icon={<Plus className="h-5 w-5" />} onClick={() => setEditing('new')}>
         Добавить оффер
       </Button>
-      <p className="px-1 text-xs text-muted">Изменения сохраняются только в этом браузере. Чтобы они были у всех, внесите их в data.js.</p>
+      <p className="px-1 text-xs text-muted">{HUB_FUNCTION ? 'Изменения сразу видят все промоутеры.' : 'Изменения сохраняются только в этом браузере. Чтобы они были у всех, внесите их в data.js.'}</p>
       {!list ? (
         <CardSkeleton lines={4} />
       ) : !list.length ? (
@@ -77,6 +85,11 @@ export const OffersTab = () => {
                 {o.isActive ? 'Снять' : 'Вернуть'}
               </Button>
             </div>
+            {HUB_FUNCTION && (
+              <button type="button" onClick={() => setKeyFor(o)} className="mt-2 flex w-full items-center justify-center gap-1.5 py-1.5 text-xs font-semibold text-muted">
+                <KeyRound className="h-3.5 w-3.5" /> Подключить мини-апп партнёра
+              </button>
+            )}
             {o.edited && (
               <button type="button" onClick={() => restore(o)} className="mt-2 w-full py-1.5 text-xs font-semibold text-muted">
                 Вернуть исходные условия
@@ -97,6 +110,44 @@ export const OffersTab = () => {
           />
         )}
       </BottomSheet>
+      <BottomSheet open={!!keyFor} onClose={() => setKeyFor(null)} title={keyFor?.title ?? ''}>
+        {keyFor && <PartnerKey key={keyFor.id} offer={keyFor} />}
+      </BottomSheet>
+    </div>
+  );
+};
+
+/** Адрес и ключ для сервера партнёра. Ключ виден один раз, в базе лежит только его хэш */
+const PartnerKey = ({ offer }: { offer: Offer }) => {
+  const [key, setKey] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const issue = async () => {
+    setBusy(true);
+    try {
+      setKey(await api.admin.issueOfferKey(offer.id));
+    } catch (e) {
+      toast.error('Не получилось', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">Мини-апп партнёра сообщает хабу о переходах, заявках и оплатах. Адрес и ключ вставьте в настройки его сервера или бота. В саму страницу мини-аппа ключ не вставляйте: его увидит любой посетитель.</p>
+      <CopyField label="Адрес" value={`${HUB_FUNCTION}/partner`} />
+      {key ? (
+        <>
+          <CopyField label="Ключ" value={key} mono />
+          <p className="text-xs text-warn">Скопируйте ключ сейчас: второй раз он не покажется.</p>
+        </>
+      ) : (
+        <>
+          <Button block loading={busy} icon={<KeyRound className="h-4 w-4" />} onClick={issue}>
+            Создать ключ
+          </Button>
+          <p className="text-xs text-muted">Если ключ уже был, он перестанет работать.</p>
+        </>
+      )}
     </div>
   );
 };

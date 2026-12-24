@@ -5,7 +5,7 @@ import type { Booking } from '@/types';
 import { formatMoney } from './format';
 import { haptic } from './telegram';
 
-/** Два шага заявки: предоплата получена → клиент приехал. Пока нет сервера, их отмечает админ */
+/** Два шага заявки: предоплата получена → клиент приехал. Обычно их присылает мини-апп партнёра, но админ может отметить и вручную */
 export const useBookingActions = (refresh: () => Promise<void>) => {
   const [busy, setBusy] = useState<string | null>(null);
   const act = async (b: Booking, kind: 'prepay' | 'complete', amount?: number) => {

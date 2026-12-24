@@ -1,6 +1,9 @@
-import { readDb } from '@/services/db';
+import { isServerDb, readDb } from '@/services/db';
 import type { Offer, OfferCategory } from '@/types';
 import { CATEGORIES, editedOffer, offerFromRow, OFFERS as BASE_OFFERS } from './config';
+
+/** С сервером каталог целиком лежит в базе, офферы из data.js не участвуют */
+const fileOffers = (): Offer[] => (isServerDb() ? [] : BASE_OFFERS);
 
 /**
  * Каталог: офферы из public/data.js (с правками админа поверх) плюс добавленные через форму.
@@ -8,11 +11,11 @@ import { CATEGORIES, editedOffer, offerFromRow, OFFERS as BASE_OFFERS } from './
  */
 export const allOffers = (): Offer[] => {
   const { offers, offerEdits } = readDb();
-  return [...offers.map((r) => ({ ...offerFromRow(r), custom: true })), ...BASE_OFFERS.map((o) => editedOffer(o, offerEdits[o.id]))];
+  return [...offers.map((r) => ({ ...offerFromRow(r), custom: true })), ...fileOffers().map((o) => editedOffer(o, offerEdits[o.id]))];
 };
 
 /** Оффер в том виде, в каком он записан в data.js */
-export const baseOffer = (id: string): Offer | undefined => BASE_OFFERS.find((o) => o.id === id);
+export const baseOffer = (id: string): Offer | undefined => fileOffers().find((o) => o.id === id);
 
 export const getOffer = (id: string): Offer | undefined => {
   const base = baseOffer(id);

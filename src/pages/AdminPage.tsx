@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCheck, LogOut, Search, Users } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Logo } from '@/components/ui/Logo';
 import { OffersTab } from '@/components/admin/OffersTab';
@@ -15,7 +15,6 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CardSkeleton } from '@/components/ui/Skeleton';
-import { allOffers } from '@/data/offers';
 import { cn } from '@/lib/cn';
 import { formatDateTime, formatMoney, formatNumber, plural } from '@/lib/format';
 import { useBookingActions } from '@/lib/useBookingActions';
@@ -24,6 +23,7 @@ import { api } from '@/services/api';
 import { matchesBookingQuery } from '@/services/bookings';
 import type { BookingSplit } from '@/services/ledger';
 import { bookingIssues, needsReview } from '@/services/survey';
+import { useAppStore } from '@/store/appStore';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
 import type { Booking, Payout } from '@/types';
@@ -36,6 +36,9 @@ export const AdminPage = () => {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('summary');
   const { value: summary } = usePolled(() => api.admin.summary(), []);
+  const loadOffers = useAppStore((s) => s.loadOffers);
+  // каталог нужен и на других вкладках: фильтр заявок, расчёт комиссии
+  useEffect(() => void loadOffers(), [loadOffers]);
 
   const tabs: { value: Tab; label: string; count?: number }[] = [
     { value: 'summary', label: 'Сводка' },
@@ -211,6 +214,7 @@ const PayoutsTab = () => {
 const BookingsTab = ({ onlyReview }: { onlyReview: boolean }) => {
   const { value: all, refresh } = usePolled(() => api.admin.bookings(), []);
   const { busy, act } = useBookingActions(refresh);
+  const offers = useAppStore((s) => s.offers);
   const [offerId, setOfferId] = useState('');
   const [query, setQuery] = useState('');
   const [proof, setProof] = useState<string | null>(null);
@@ -224,9 +228,13 @@ const BookingsTab = ({ onlyReview }: { onlyReview: boolean }) => {
   );
 
   const review = async (b: Booking) => {
-    await api.admin.markReviewed(b.id);
-    toast.success(`${b.number}: проверено`);
-    await refresh();
+    try {
+      await api.admin.markReviewed(b.id);
+      toast.success(`${b.number}: проверено`);
+      await refresh();
+    } catch (e) {
+      toast.error('Не получилось', (e as Error).message);
+    }
   };
 
   if (!all) return <CardSkeleton lines={4} />;
@@ -242,7 +250,7 @@ const BookingsTab = ({ onlyReview }: { onlyReview: boolean }) => {
             className="h-12 w-full rounded-2xl border border-line bg-card px-3 text-[15px] font-semibold text-white outline-none focus:border-cyan/60"
           >
             <option value="">Все бизнесы</option>
-            {allOffers().map((o) => (
+            {offers.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.title}
               </option>

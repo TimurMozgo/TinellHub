@@ -10,3 +10,5 @@ Thumbs.db
 .idea
 backup-*
 ideas.md
+supabase/functions/hub/index.ts
+supabase/.temp

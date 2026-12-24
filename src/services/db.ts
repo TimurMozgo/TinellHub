@@ -2,7 +2,7 @@ import type { OfferEdit, OfferRow } from '@/data/config';
 import type { Booking, Payout, Session, Tag, User, UserData } from '@/types';
 
 /**
- * База данных поверх localStorage, пока нет сервера: таблицы users, data, bookings, payouts.
+ * База данных поверх localStorage для работы без сервера: таблицы users, data, bookings, payouts.
  * Структура повторяет то, что вернул бы REST API.
  */
 export interface DbSchema {
@@ -29,6 +29,16 @@ const empty = (): DbSchema => ({ version: 4, users: {}, data: {}, bookings: [], 
 
 let cache: DbSchema | null = null;
 let storageBroken = false;
+/** База пришла с сервера: localStorage не читаем и не пишем */
+let managed = false;
+
+/** Подставить базу, загруженную с сервера: дальше все расчёты идут по ней */
+export const setServerDb = (db: Partial<DbSchema>): DbSchema => {
+  managed = true;
+  cache = { ...empty(), ...db };
+  return cache;
+};
+export const isServerDb = (): boolean => managed;
 
 export const readDb = (): DbSchema => {
   if (cache) return cache;
@@ -54,7 +64,7 @@ export const dropOldDemoDb = (): void => {
 
 /** Если база изменилась в другой вкладке (например, админ открыт отдельно), перечитываем её */
 export const invalidateDb = (): void => {
-  if (!storageBroken) cache = null;
+  if (!storageBroken && !managed) cache = null;
 };
 
 export const writeDb = (mutator: (db: DbSchema) => void): DbSchema => {

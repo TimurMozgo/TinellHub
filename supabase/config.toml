@@ -1,0 +1,6 @@
+project_id = "tinellhub"
+
+# Функция сама проверяет подпись Telegram, свой токен сессии и ключи партнёров.
+# Проверка JWT от Supabase выключена: пользователей Supabase Auth у хаба нет.
+[functions.hub]
+verify_jwt = false

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { SERVER_URL } from '@/data/config';
 import { getWebApp } from '@/lib/telegram';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from '@/store/toastStore';
@@ -43,7 +44,9 @@ export const AdminLoginPage = () => {
           <p className="mt-3 text-xs leading-relaxed text-muted">
             {inTelegram
               ? 'Доступ есть только у Telegram-аккаунтов, которые заранее подключены как администраторы.'
-              : 'Пока нет сервера, всё, что вы измените, хранится только в этом браузере.'}
+              : SERVER_URL
+                ? 'Вход работает только внутри Telegram. Откройте хаб через бота, на компьютере подойдёт Telegram Desktop.'
+                : 'Пока нет сервера, всё, что вы измените, хранится только в этом браузере.'}
           </p>
         </Card>
       </div>

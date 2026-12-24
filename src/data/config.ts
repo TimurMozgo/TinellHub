@@ -54,6 +54,7 @@ interface RawData {
   payouts?: { minAmount?: number | string; businessDays?: number | string };
   survey?: { delayHours?: number | string; questions?: Partial<SurveyQuestion>[] };
   hubApp?: string;
+  server?: { url?: string };
   linkRules?: { ban?: string[]; steps?: { title?: string; text?: string }[] };
   careerLevels?: Partial<CareerLevel>[];
   offers?: OfferRow[];
@@ -127,6 +128,10 @@ export const PAYOUT_RULES = {
 /** Адрес мини-аппа самого хаба для приглашений в команду. Пусто — ссылку-приглашение не показываем */
 export const HUB_APP = str(raw.hubApp);
 
+/** Проект Supabase, https://….supabase.co. Пусто — хаб работает без сервера, всё хранится в браузере */
+export const SERVER_URL = str(raw.server?.url).replace(/\/+$/, '');
+export const HUB_FUNCTION = SERVER_URL && `${SERVER_URL}/functions/v1/hub`;
+
 /** Правила работы со ссылками: что запрещено и что будет за нарушение */
 export const LINK_RULES = {
   ban: (raw.linkRules?.ban ?? []).map((x) => str(x)).filter(Boolean),
@@ -161,6 +166,7 @@ export const sharePercent = (id: ShareId, poolPercent: number): number =>
 
 /** Ошибка в сетке комиссий или рангах: с ней приложение не запускается, чтобы не считать деньги неверно */
 export const configError = (): string | null => {
+  if (SERVER_URL && !/^https?:\/\/[^/]+$/.test(SERVER_URL)) return 'Адрес сервера (server.url) должен быть вида https://xxxx.supabase.co.';
   if (SHARES.length !== SHARE_IDS.length || !SHARE_IDS.every((id) => SHARES.some((s) => s.id === id)))
     return `В сетке комиссий должны быть доли: ${SHARE_IDS.join(', ')}.`;
   if (SHARES.some((s) => s.weight < 0) || TOTAL_WEIGHT <= 0) return 'Веса в сетке комиссий не могут быть отрицательными, и хотя бы один должен быть больше нуля.';

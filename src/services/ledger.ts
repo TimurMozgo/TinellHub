@@ -1,5 +1,6 @@
 import { DEFAULT_POOL } from '@/data/config';
 import { getOffer } from '@/data/offers';
+import { roleIndex } from '@/data/ranks';
 import { DAY_MS } from '@/lib/date';
 import type { AppData, Balance, Booking, Payout, TeamMember, Transaction, TransactionStatus, User } from '@/types';
 import { careerStatus, isActiveIn, monthOf, replayCareer, uplineOf, type Replay, type Sale } from './career';
@@ -31,6 +32,14 @@ export const allSales = (db: DbSchema): Sale[] =>
   );
 
 export const replayOf = (db: DbSchema, now = new Date()): Replay => replayCareer(promotersOf(db), allSales(db), now);
+
+/** Кто пригласил по коду. Приглашать можно с Консультанта: ссылка Промоутера никого не закрепляет */
+export const findInviter = (db: DbSchema, ref: string): User | undefined => {
+  const u = promotersOf(db).find((x) => x.referralCode === ref.toUpperCase());
+  if (!u) return undefined;
+  const r = replayOf(db);
+  return roleIndex(r.roleIn(u.id, r.current)) >= roleIndex('consultant') ? u : undefined;
+};
 
 /** Доход человека с продаж его ветки. За прошлые месяцы без нормы доход не начисляется, в текущем — ждёт */
 export const networkTransactions = (db: DbSchema, r: Replay, sales: Sale[], userId: string, now = Date.now()): Transaction[] =>

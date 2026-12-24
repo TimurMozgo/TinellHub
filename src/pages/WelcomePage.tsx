@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { BRAND, LogoMark } from '@/components/ui/Logo';
+import { SERVER_URL } from '@/data/config';
 import { allOffers } from '@/data/offers';
 import { getWebApp, haptic } from '@/lib/telegram';
 import { api } from '@/services/api';
@@ -127,7 +128,9 @@ export const WelcomePage = () => {
           <p className="mt-3 text-center text-xs leading-relaxed text-muted">
             {inTelegram
               ? 'Без паролей и регистрации: профиль берётся из вашего Telegram'
-              : 'Вы не в Telegram: откроется аккаунт промоутера, который хранится только в этом браузере'}
+              : SERVER_URL
+                ? 'Вход работает только внутри Telegram. Откройте хаб через бота'
+                : 'Вы не в Telegram: откроется аккаунт промоутера, который хранится только в этом браузере'}
           </p>
           <p className="mt-5 flex justify-center gap-5 text-xs">
             <Link to="/admin/login" className="inline-flex items-center gap-1 py-1 font-semibold text-white/70 hover:text-cyan">

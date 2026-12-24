@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Logo } from '@/components/ui/Logo';
 import { Tour } from '@/components/tour/Tour';
 import { cn } from '@/lib/cn';
+import { startPolling } from '@/lib/polling';
 import { useAppStore } from '@/store/appStore';
 import { useTourStore } from '@/store/tourStore';
 import { BottomNav, sectionIndex, sectionOf } from './BottomNav';
@@ -23,8 +24,7 @@ export const AppLayout = () => {
     loadOffers();
     loadData();
     // Ранг, баланс и выплаты зависят от заявок, команды и админа — подхватываем их изменения
-    const live = setInterval(pull, 5_000);
-    return () => clearInterval(live);
+    return startPolling(pull, 5_000);
   }, [loadData, loadOffers, pull]);
 
   useLayoutEffect(() => {

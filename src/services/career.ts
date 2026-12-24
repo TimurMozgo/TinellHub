@@ -1,6 +1,6 @@
 import { CAREER_RULES } from '@/data/config';
 import { nextRole, roleIndex } from '@/data/ranks';
-import { toYmd } from '@/lib/date';
+import { hubYmd } from '@/lib/date';
 import type { CareerStatus, PlanItem, Role } from '@/types';
 
 /** Ранги считаются заново по журналу продаж, поэтому их нельзя «накрутить» или потерять */
@@ -22,7 +22,7 @@ export interface Sale {
   bookingNumber?: string;
 }
 
-export const monthOf = (d: string | Date): string => toYmd(new Date(d)).slice(0, 7);
+export const monthOf = (d: string | Date): string => hubYmd(new Date(d)).slice(0, 7);
 
 const nextMonth = (m: string): string => {
   const [y, mo] = m.split('-').map(Number);

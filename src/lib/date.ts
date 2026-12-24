@@ -7,6 +7,14 @@ export const toYmd = (d: Date): string => {
   return `${y}-${m}-${day}`;
 };
 
+/** Часовой пояс, по которому закрывается месяц. Не зависит от телефона и от сервера, он живёт по UTC */
+export const HUB_TZ = 'Europe/Kyiv';
+
+const hubFormat = new Intl.DateTimeFormat('en-CA', { timeZone: HUB_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Дата YYYY-MM-DD по времени хаба */
+export const hubYmd = (d: Date): string => hubFormat.format(d);
+
 export const daysAgo = (n: number, from = new Date()): Date => {
   const d = new Date(from);
   d.setDate(d.getDate() - n);

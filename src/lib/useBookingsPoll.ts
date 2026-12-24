@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { invalidateDb } from '@/services/db';
+import { startPolling } from './polling';
 
 /**
  * Загружает данные и перечитывает их раз в несколько секунд,
@@ -25,11 +26,10 @@ export const usePolled = <T,>(load: () => Promise<T>, deps: unknown[], intervalM
   useEffect(() => {
     setValue(null);
     refresh();
-    const id = setInterval(() => {
+    return startPolling(() => {
       invalidateDb();
       refresh();
     }, intervalMs);
-    return () => clearInterval(id);
   }, [refresh, intervalMs]);
 
   return { value, error, refresh };

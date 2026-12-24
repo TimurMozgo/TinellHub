@@ -53,8 +53,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshing: false,
 
   loadOffers: async () => {
-    const offers = await api.offers.list();
-    set({ offers, offersLoading: false });
+    try {
+      set({ offers: await api.offers.list(), offersLoading: false });
+    } catch (e) {
+      set({ offersLoading: false });
+      toast.error('Не удалось загрузить офферы', (e as Error).message);
+    }
   },
 
   loadData: async () => {
@@ -131,9 +135,13 @@ export const useAppStore = create<AppState>((set, get) => ({
       toast.success('Убрано из сохранённых', getOffer(offerId)?.title, {
         label: 'Вернуть',
         onClick: async () => {
-          const restored = await api.folder.restore(removed);
-          set({ data: restored });
-          toast.success('Оффер снова в сохранённых');
+          try {
+            const restored = await api.folder.restore(removed);
+            set({ data: restored });
+            toast.success('Оффер снова в сохранённых');
+          } catch (e) {
+            toast.error('Не удалось вернуть', (e as Error).message);
+          }
         },
       });
     } catch (e) {
@@ -145,17 +153,21 @@ export const useAppStore = create<AppState>((set, get) => ({
   updateSettings: async (patch) => {
     const { data } = get();
     if (!data) return;
-    const next = await api.me.updateSettings(patch);
-    if (patch.haptics !== undefined) setHapticsEnabled(patch.haptics);
-    set({ data: next });
+    try {
+      const next = await api.me.updateSettings(patch);
+      if (patch.haptics !== undefined) setHapticsEnabled(patch.haptics);
+      set({ data: next });
+    } catch (e) {
+      toast.error('Не удалось сохранить', (e as Error).message);
+    }
   },
 
   markAlertsSeen: async () => {
-    set({ data: await api.me.markAlertsSeen() });
+    await api.me.markAlertsSeen().then((data) => set({ data })).catch(() => undefined);
   },
 
   markTourDone: async () => {
-    set({ data: await api.me.markTourDone() });
+    await api.me.markTourDone().then((data) => set({ data })).catch(() => undefined);
   },
 
   clear: () => set({ data: null }),

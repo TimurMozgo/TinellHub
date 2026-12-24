@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": { "@/*": ["src/*"], "npm:postgres@3.4.11": ["node_modules/postgres/types/index.d.ts"] }
+  },
+  "include": ["src", "server", "tests"]
+}
