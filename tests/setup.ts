@@ -18,6 +18,9 @@ define('sessionStorage', storage());
 Object.assign(w, { addEventListener: () => undefined });
 new Function('window', readFileSync(path.resolve('public/data.js'), 'utf8'))(w);
 
+// правила проверяем на базе в памяти, без обращений к настоящему серверу
+w.TINEL_DATA!.server = { url: '' };
+
 /** Сколько офферов лежит в самом data.js, до подстановки тестовых */
 export const SHIPPED_OFFERS = w.TINEL_DATA!.offers!.length;
 
