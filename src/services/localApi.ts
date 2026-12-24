@@ -160,6 +160,11 @@ export const localApi = {
       return kind === 'promoter' ? buildView(readDb(), id).user : readDb().users[id];
     },
 
+    /** Показывать ли вход админа. Без сервера админом может стать любой в своём браузере */
+    async isAdmin(): Promise<boolean> {
+      return true;
+    },
+
     /** GET /api/invite/:ref — кто пригласил (для стартового экрана) */
     async inviter(ref: string): Promise<string | null> {
       return inviterOf(ref)?.name ?? null;

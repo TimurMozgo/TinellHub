@@ -105,8 +105,11 @@ test('роли: промоутер не попадает в админку, по
 });
 
 test('админ из таблицы: доступ есть, пока он в списке', async () => {
+  assert.equal(await call('', 'auth.isAdmin', initData(2)), false);
+  await fails(call('', 'auth.isAdmin', initData(2, 'X', { token: 'other' })), 401);
   await fails(call('', 'auth.loginAdmin', initData(2)), 403);
   await sql`insert into admins (telegram_id) values (2)`;
+  assert.equal(await call('', 'auth.isAdmin', initData(2)), true);
   const { token } = await call('', 'auth.loginAdmin', initData(2));
   await call(token, 'admin.summary');
   await sql`delete from admins where telegram_id = 2`;

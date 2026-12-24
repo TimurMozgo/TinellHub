@@ -68,6 +68,10 @@ export const remoteApi: Api = {
     async loginBrowser() {
       throw new ApiError('Откройте хаб в Telegram: вход работает только там');
     },
+    async isAdmin() {
+      const initData = getWebApp()?.initData;
+      return initData ? request<boolean>('auth.isAdmin', [initData]).catch(() => false) : false;
+    },
     async inviter(ref) {
       const initData = getWebApp()?.initData;
       return initData ? request<string | null>('auth.inviter', [initData, ref]).catch(() => null) : null;

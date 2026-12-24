@@ -37,9 +37,11 @@ export const WelcomePage = () => {
   const from = (location.state as { from?: string } | null)?.from ?? '/offers';
   const [loading, setLoading] = useState(false);
   const [inviter, setInviter] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const inTelegram = !!getWebApp();
 
   useEffect(() => {
+    api.auth.isAdmin().then(setIsAdmin);
     const ref = pendingInvite();
     if (ref) api.auth.inviter(ref).then(setInviter);
   }, []);
@@ -132,10 +134,13 @@ export const WelcomePage = () => {
                 ? 'Вход работает только внутри Telegram. Откройте хаб через бота'
                 : 'Вы не в Telegram: откроется аккаунт промоутера, который хранится только в этом браузере'}
           </p>
-          <p className="mt-5 flex justify-center gap-5 text-xs">
-            <Link to="/admin/login" className="inline-flex items-center gap-1 py-1 font-semibold text-white/70 hover:text-cyan">
-              <ShieldCheck className="h-3.5 w-3.5" /> Администратор
-            </Link>
+          {/* высота строки занята всегда, чтобы экран не прыгал, когда придёт ответ сервера */}
+          <p className="mt-5 flex min-h-6 justify-center text-xs">
+            {isAdmin && (
+              <Link to="/admin/login" className="inline-flex items-center gap-1 py-1 font-semibold text-white/70 hover:text-cyan">
+                <ShieldCheck className="h-3.5 w-3.5" /> Администратор
+              </Link>
+            )}
           </p>
         </div>
       </div>
