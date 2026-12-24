@@ -737,6 +737,7 @@ var splitForBooking = (db, r, b) => {
 
 // src/services/offerForm.ts
 var MIN_PRICE = 100;
+var OFFER_IN_USE = "По этому офферу есть заявки. Удалить его нельзя: пропадут продажи и деньги промоутеров. Снимите его с каталога";
 var MAX_CATEGORY = 30;
 var parseNumber = (v) => v.trim() ? Number(v.replace(/\s/g, "").replace(",", ".")) : NaN;
 var isHttpUrl = (v) => {
@@ -1341,6 +1342,19 @@ var methods = {
   "admin.setOfferActive": async (ctx, id, isActive) => {
     await requireAdmin(ctx);
     await ctx.sql`update public.offers set is_active = ${isActive === true}, updated_at = now() where id = ${str2(id)}`;
+  },
+  /** Насовсем удаляется только оффер без заявок: на них держатся комиссии, ранги и выплаты */
+  "admin.deleteOffer": async (ctx, id) => {
+    await requireAdmin(ctx);
+    await ctx.sql.begin(async (tx) => {
+      const [offer] = await tx`select id from public.offers where id = ${str2(id)} for update`;
+      if (!offer) throw new ApiError("Оффер не найден");
+      const [used] = await tx`select 1 from public.bookings where offer_id = ${offer.id} limit 1`;
+      if (used) throw new HttpError(409, OFFER_IN_USE);
+      await tx`delete from public.events where offer_id = ${offer.id}`;
+      await tx`delete from public.tags where offer_id = ${offer.id}`;
+      await tx`delete from public.offers where id = ${offer.id}`;
+    });
   },
   "admin.issueOfferKey": async (ctx, offerId) => {
     await requireAdmin(ctx);
